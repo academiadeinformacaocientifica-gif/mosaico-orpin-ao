@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Pencil, Trash2, Video as VideoIcon, Play, ExternalLink } from 'lucide-react';
+import { errorMessage } from '../../../lib/saveError';
 import { VideoItem } from '../../../types';
 import {
   VideoInput,
@@ -80,7 +81,7 @@ export const AdminVideosSection: React.FC<AdminVideosSectionProps> = ({
       onShowToast(nextPublished ? 'Vídeo publicado com sucesso!' : 'Vídeo colocado em rascunho.');
       onVideosChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado do vídeo.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado do vídeo.'));
       console.error(err);
     }
   };
@@ -92,7 +93,7 @@ export const AdminVideosSection: React.FC<AdminVideosSectionProps> = ({
       onShowToast('Vídeo removido com sucesso.');
       onVideosChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover o vídeo.');
+      onShowToast(errorMessage(err, 'Não foi possível remover o vídeo.'));
       console.error(err);
     } finally {
       setDeletingId(null);

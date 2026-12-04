@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Pencil, Trash2, FileText, Download, CheckCircle2 } from 'lucide-react';
+import { errorMessage } from '../../../lib/saveError';
 import { ConsularDocument } from '../../../types';
 import {
   ConsularDocumentInput,
@@ -101,7 +102,7 @@ export const AdminConsularDocsSection: React.FC<AdminConsularDocsSectionProps> =
       );
       onConsularDocsChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado do documento consular.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado do documento consular.'));
       console.error(err);
     }
   };
@@ -113,7 +114,7 @@ export const AdminConsularDocsSection: React.FC<AdminConsularDocsSectionProps> =
       onShowToast('Documento consular removido com sucesso.');
       onConsularDocsChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover o documento consular.');
+      onShowToast(errorMessage(err, 'Não foi possível remover o documento consular.'));
       console.error(err);
     } finally {
       setDeletingId(null);

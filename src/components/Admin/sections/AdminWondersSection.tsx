@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Pencil, Trash2, Compass, MapPin } from 'lucide-react';
+import { errorMessage } from '../../../lib/saveError';
 import { NaturalWonder } from '../../../data/wondersData';
 import {
   NaturalWonderInput,
@@ -109,7 +110,7 @@ export const AdminWondersSection: React.FC<AdminWondersSectionProps> = ({
       );
       onWondersChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado da maravilha natural.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado da maravilha natural.'));
       console.error(err);
     }
   };
@@ -121,7 +122,7 @@ export const AdminWondersSection: React.FC<AdminWondersSectionProps> = ({
       onShowToast('Maravilha natural removida com sucesso.');
       onWondersChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover a maravilha natural.');
+      onShowToast(errorMessage(err, 'Não foi possível remover a maravilha natural.'));
       console.error(err);
     } finally {
       setDeletingId(null);

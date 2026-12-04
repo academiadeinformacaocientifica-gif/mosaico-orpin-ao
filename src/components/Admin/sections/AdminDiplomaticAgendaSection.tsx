@@ -26,6 +26,7 @@ import {
   toggleDiplomaticEventPublish,
 } from '../../../lib/diplomaticAgendaService';
 import { DiplomaticEventFormModal } from '../DiplomaticEventFormModal';
+import { errorMessage } from '../../../lib/saveError';
 
 interface AdminDiplomaticAgendaSectionProps {
   diplomaticEvents: DiplomaticEvent[];
@@ -73,20 +74,16 @@ export const AdminDiplomaticAgendaSection: React.FC<AdminDiplomaticAgendaSection
     });
   }, [diplomaticEvents, searchQuery, statusFilter]);
 
+  // Erros são propagados ao formulário, que os mostra e fica aberto.
   const handleSave = async (id: string | null, input: DiplomaticEventInput) => {
-    try {
-      if (id) {
-        await updateDiplomaticEvent(id, input);
-        onShowToast('Compromisso diplomático atualizado com sucesso!');
-      } else {
-        await createDiplomaticEvent(input);
-        onShowToast('Novo compromisso diplomático agendado com sucesso!');
-      }
-      onEventsChanged();
-    } catch (err: unknown) {
-      console.error(err);
-      onShowToast(err instanceof Error ? err.message : 'Erro ao guardar compromisso diplomático.');
+    if (id) {
+      await updateDiplomaticEvent(id, input);
+      onShowToast('Compromisso diplomático atualizado com sucesso!');
+    } else {
+      await createDiplomaticEvent(input);
+      onShowToast('Novo compromisso diplomático agendado com sucesso!');
     }
+    onEventsChanged();
   };
 
   const handleTogglePublish = async (event: DiplomaticEvent) => {
@@ -100,7 +97,7 @@ export const AdminDiplomaticAgendaSection: React.FC<AdminDiplomaticAgendaSection
       onEventsChanged();
     } catch (err: unknown) {
       console.error(err);
-      onShowToast('Falha ao alterar estado de publicação.');
+      onShowToast(errorMessage(err, 'Falha ao alterar estado de publicação.'));
     }
   };
 
@@ -113,7 +110,7 @@ export const AdminDiplomaticAgendaSection: React.FC<AdminDiplomaticAgendaSection
       onEventsChanged();
     } catch (err: unknown) {
       console.error(err);
-      onShowToast('Falha ao remover compromisso.');
+      onShowToast(errorMessage(err, 'Falha ao remover compromisso.'));
     } finally {
       setDeletingId(null);
     }

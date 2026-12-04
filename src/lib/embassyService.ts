@@ -7,6 +7,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { EmbassyInfo } from '../types';
 import { DEFAULT_EMBASSY_INFO } from '../data/embassyData';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_embassy_info_v1';
 
@@ -183,13 +184,13 @@ export async function updateEmbassyInfo(info: EmbassyInfo): Promise<EmbassyInfo>
     updatedAt: new Date().toISOString(),
   };
 
-  // Always update local storage first
-  saveLocalEmbassyInfo(updatedInfo);
-
   if (!isSupabaseConfigured) {
+    saveLocalEmbassyInfo(updatedInfo);
     return updatedInfo;
   }
 
+  // Com Supabase, grava primeiro no servidor: uma falha é mostrada ao editor
+  // em vez de ficar apenas no navegador dele.
   try {
     const row = embassyInfoToRow(updatedInfo);
     const { data, error } = await supabase
@@ -198,21 +199,13 @@ export async function updateEmbassyInfo(info: EmbassyInfo): Promise<EmbassyInfo>
       .select()
       .single();
 
-    if (error) {
-      console.warn('Erro ao atualizar embassy_info no Supabase:', error.message);
-      return updatedInfo;
-    }
-
-    if (data) {
-      const parsed = rowToEmbassyInfo(data as EmbassyInfoRow);
-      saveLocalEmbassyInfo(parsed);
-      return parsed;
-    }
+    if (error || !data) throw error;
+    const parsed = rowToEmbassyInfo(data as EmbassyInfoRow);
+    saveLocalEmbassyInfo(parsed);
+    return parsed;
   } catch (err) {
-    console.warn('Falha na sincronização remota de embassy_info:', err);
+    throw toSaveError('Não foi possível gravar os dados da embaixada', err);
   }
-
-  return updatedInfo;
 }
 
 /**

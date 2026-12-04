@@ -560,3 +560,271 @@ create policy "Atualização de imagens apenas por autenticados"
 create policy "Remoção de imagens apenas por autenticados"
   on storage.objects for delete
   using (bucket_id = 'article-images' and public.mosaico_is_admin());
+
+-- ============================================================================
+-- 12. COMENTÁRIOS DOS LEITORES COM MODERAÇÃO
+-- ============================================================================
+-- Qualquer visitante pode ENVIAR um comentário, que entra sempre como
+-- 'pendente'. O público só VÊ comentários 'aprovado'. Apenas administradores
+-- (mosaico_is_admin) aprovam, rejeitam ou eliminam.
+
+create table if not exists public.article_comments (
+  id            uuid primary key default gen_random_uuid(),
+  article_id    text not null references public.articles(id) on delete cascade,
+  author_name   text not null check (char_length(author_name) between 2 and 60),
+  content       text not null check (char_length(content) between 3 and 1000),
+  status        text not null default 'pendente'
+                check (status in ('pendente', 'aprovado', 'rejeitado')),
+  created_at    timestamptz not null default now(),
+  moderated_at  timestamptz,
+  moderated_by  uuid references auth.users(id) on delete set null
+);
+
+-- O trigger é removido antes da migração para que esta possa inserir os
+-- comentários antigos já como 'aprovado' (é recriado mais abaixo).
+drop trigger if exists article_comments_before_insert on public.article_comments;
+
+create index if not exists article_comments_article_idx
+  on public.article_comments (article_id, status, created_at desc);
+create index if not exists article_comments_status_idx
+  on public.article_comments (status, created_at desc);
+
+alter table public.article_comments enable row level security;
+
+drop policy if exists "Leitura de comentários aprovados ou por administradores" on public.article_comments;
+drop policy if exists "Envio de comentários por visitantes" on public.article_comments;
+drop policy if exists "Moderação de comentários por administradores" on public.article_comments;
+drop policy if exists "Remoção de comentários por administradores" on public.article_comments;
+
+create policy "Leitura de comentários aprovados ou por administradores"
+  on public.article_comments for select
+  using (status = 'aprovado' or public.mosaico_is_admin());
+
+-- Só é possível comentar notícias publicadas.
+create policy "Envio de comentários por visitantes"
+  on public.article_comments for insert
+  with check (
+    status = 'pendente'
+    and exists (
+      select 1 from public.articles a
+      where a.id = article_id and a.is_published = true
+    )
+  );
+
+create policy "Moderação de comentários por administradores"
+  on public.article_comments for update
+  using (public.mosaico_is_admin())
+  with check (public.mosaico_is_admin());
+
+create policy "Remoção de comentários por administradores"
+  on public.article_comments for delete
+  using (public.mosaico_is_admin());
+
+-- 12.1 MIGRAÇÃO ÚNICA dos comentários antigos (coluna articles.comments, jsonb)
+-- Só migra artigos que ainda não têm nenhum comentário na nova tabela, pelo
+-- que correr o script várias vezes não duplica nada.
+insert into public.article_comments (article_id, author_name, content, status, created_at, moderated_at)
+select
+  a.id,
+  case
+    when char_length(trim(coalesce(c->>'author', ''))) >= 2
+      then left(trim(c->>'author'), 60)
+    else 'Leitor'
+  end,
+  left(trim(c->>'content'), 1000),
+  'aprovado',
+  a.created_at,
+  now()
+from public.articles a
+cross join lateral jsonb_array_elements(
+  case when jsonb_typeof(a.comments) = 'array' then a.comments else '[]'::jsonb end
+) as c
+where char_length(trim(coalesce(c->>'content', ''))) >= 3
+  and not exists (select 1 from public.article_comments x where x.article_id = a.id);
+
+-- 12.2 Protecção no servidor: força o estado inicial e trava envios em massa.
+create or replace function public.mosaico_comment_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.mosaico_is_admin() then
+    new.status := 'pendente';
+    new.moderated_at := null;
+    new.moderated_by := null;
+  end if;
+  new.created_at := now();
+  new.author_name := trim(new.author_name);
+  new.content := trim(new.content);
+
+  -- Limite global anti-spam: no máximo 20 comentários por minuto no portal.
+  if (select count(*) from public.article_comments
+      where created_at > now() - interval '1 minute') >= 20 then
+    raise exception 'Demasiados comentários num curto espaço de tempo. Tente daqui a um minuto.'
+      using errcode = 'P0001';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger article_comments_before_insert
+  before insert on public.article_comments
+  for each row execute procedure public.mosaico_comment_before_insert();
+
+-- 12.3 Mantém articles.comments_count igual ao número de comentários aprovados.
+create or replace function public.mosaico_refresh_comment_count()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target text;
+begin
+  for target in
+    select distinct x from unnest(array[
+      case when tg_op in ('INSERT', 'UPDATE') then new.article_id end,
+      case when tg_op in ('UPDATE', 'DELETE') then old.article_id end
+    ]) as x where x is not null
+  loop
+    update public.articles
+       set comments_count = (
+         select count(*) from public.article_comments
+         where article_id = target and status = 'aprovado'
+       )
+     where id = target;
+  end loop;
+  return null;
+end;
+$$;
+
+drop trigger if exists article_comments_count on public.article_comments;
+create trigger article_comments_count
+  after insert or update or delete on public.article_comments
+  for each row execute procedure public.mosaico_refresh_comment_count();
+
+-- Acerta os contadores existentes de acordo com os comentários aprovados.
+update public.articles a
+   set comments_count = (
+     select count(*) from public.article_comments c
+     where c.article_id = a.id and c.status = 'aprovado'
+   );
+
+-- ============================================================================
+-- 13. GOSTOS PARTILHADOS NAS NOTÍCIAS
+-- ============================================================================
+-- Os visitantes não podem editar artigos; esta função altera APENAS o
+-- contador de gostos de uma notícia publicada, em +1 ou -1.
+create or replace function public.mosaico_like_article(p_article_id text, p_delta integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_likes integer;
+begin
+  if p_delta not in (-1, 1) then
+    raise exception 'Valor inválido para gosto.' using errcode = '22023';
+  end if;
+
+  update public.articles
+     set likes = greatest(0, likes + p_delta)
+   where id = p_article_id and is_published = true
+  returning likes into new_likes;
+
+  return new_likes;
+end;
+$$;
+
+revoke all on function public.mosaico_like_article(text, integer) from public;
+grant execute on function public.mosaico_like_article(text, integer) to anon, authenticated;
+
+-- ============================================================================
+-- 14. DADOS INSTITUCIONAIS DA EMBAIXADA (moradas, contactos, horários)
+-- ============================================================================
+-- Usada pela secção "Dados da Embaixada" do painel e pelo rodapé/página Sobre.
+create table if not exists public.embassy_info (
+  id                    text primary key,
+  name                  text not null,
+  jurisdiction          text not null default '',
+  chancery_title        text not null default '',
+  chancery_subtitle     text,
+  address_street        text not null default '',
+  address_details       text,
+  postal_code           text not null default '',
+  city                  text not null default '',
+  country               text not null default '',
+  phone_primary         text not null default '',
+  phone_secondary       text,
+  fax                   text,
+  email_general         text not null default '',
+  email_ambassador      text,
+  email_consular        text,
+  email_commercial      text,
+  office_hours          text not null default '',
+  consular_hours        text,
+  website               text not null default '',
+  institutional_portal  text not null default '',
+  google_maps_url       text,
+  social_facebook       text,
+  social_instagram      text,
+  social_youtube        text,
+  social_x              text,
+  updated_at            timestamptz not null default now()
+);
+
+alter table public.embassy_info enable row level security;
+
+drop policy if exists "Leitura pública dos dados da embaixada" on public.embassy_info;
+drop policy if exists "Inserção de dados da embaixada por administradores" on public.embassy_info;
+drop policy if exists "Atualização de dados da embaixada por administradores" on public.embassy_info;
+drop policy if exists "Remoção de dados da embaixada por administradores" on public.embassy_info;
+
+create policy "Leitura pública dos dados da embaixada"
+  on public.embassy_info for select
+  using (true);
+
+create policy "Inserção de dados da embaixada por administradores"
+  on public.embassy_info for insert
+  with check (public.mosaico_is_admin());
+
+create policy "Atualização de dados da embaixada por administradores"
+  on public.embassy_info for update
+  using (public.mosaico_is_admin())
+  with check (public.mosaico_is_admin());
+
+create policy "Remoção de dados da embaixada por administradores"
+  on public.embassy_info for delete
+  using (public.mosaico_is_admin());
+
+-- Registo inicial com os dados oficiais por defeito (não altera se já existir).
+insert into public.embassy_info (
+  id, name, jurisdiction, chancery_title, chancery_subtitle, address_street, address_details,
+  postal_code, city, country, phone_primary, phone_secondary, fax, email_general,
+  email_ambassador, email_consular, email_commercial, office_hours, consular_hours,
+  website, institutional_portal, google_maps_url
+) values (
+  'embassy_angola_madrid_main',
+  'Embaixada da República de Angola no Reino de Espanha e Principado de Andorra',
+  'Reino de Espanha e Principado de Andorra',
+  'Chancelaria da Embaixada da República de Angola',
+  'Missão Diplomática e Consular em Madrid',
+  'Calle de Lagasca, nº 88',
+  '2ª Planta',
+  '28001', 'Madrid', 'Espanha',
+  '+34 91 435 61 66', '+34 91 435 64 30', '+34 91 577 90 10',
+  'embaixada.espanha@mirex.gov.ao',
+  'gabembajador@embajadadeangola.com',
+  'consulado@embajadadeangola.com',
+  'comercial@embajadadeangola.com',
+  'Segunda a sexta-feira, das 09:00 às 14:00 (Fuso horário de Madrid)',
+  'Segunda a sexta-feira, das 09:30 às 13:00 (Atendimento ao Público)',
+  'https://www.mirex.gov.ao',
+  'https://www.governo.gov.ao',
+  'https://maps.google.com/?q=Calle+de+Lagasca+88+Madrid+Spain'
+)
+on conflict (id) do nothing;

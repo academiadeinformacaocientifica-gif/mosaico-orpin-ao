@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Pencil, Trash2, Image as ImageIcon } from 'lucide-react';
+import { errorMessage } from '../../../lib/saveError';
 import { GalleryItem } from '../../../types';
 import {
   GalleryInput,
@@ -94,7 +95,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({
       onShowToast(nextPublished ? 'Imagem publicada com sucesso na galeria!' : 'Imagem colocada em rascunho.');
       onGalleryChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado da imagem.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado da imagem.'));
       console.error(err);
     }
   };
@@ -106,7 +107,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({
       onShowToast('Imagem removida da galeria com sucesso.');
       onGalleryChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover o registo da galeria.');
+      onShowToast(errorMessage(err, 'Não foi possível remover o registo da galeria.'));
       console.error(err);
     } finally {
       setDeletingId(null);

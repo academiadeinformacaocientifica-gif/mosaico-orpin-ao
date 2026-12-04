@@ -8,6 +8,7 @@ import { MagazineEdition } from '../types';
 import { initialMagazineEditions } from '../data/magazineEditions';
 import { uploadArticleImage } from './articleService';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_magazine_editions_v1';
 const DELETED_EDITIONS_KEY = 'mosaico_deleted_editions_v1';
@@ -251,8 +252,9 @@ export async function createMagazineEdition(input: MagazineEditionInput): Promis
         saveLocalEditions(updated);
         return newEdition;
       }
+      throw toSaveError('Não foi possível gravar a edição da revista', error);
     } catch (e) {
-      console.warn('Fallback to local storage for magazine edition:', e);
+      throw toSaveError('Não foi possível gravar a edição da revista', e);
     }
   }
 
@@ -314,8 +316,9 @@ export async function updateMagazineEdition(id: string, input: MagazineEditionIn
         saveLocalEditions(next);
         return updatedEdition;
       }
+      throw toSaveError('Não foi possível atualizar a edição da revista', error);
     } catch (e) {
-      console.warn('Fallback to local storage for magazine edition update:', e);
+      throw toSaveError('Não foi possível atualizar a edição da revista', e);
     }
   }
 
@@ -341,44 +344,35 @@ export async function updateMagazineEdition(id: string, input: MagazineEditionIn
 }
 
 export async function deleteMagazineEdition(id: string, editionNumber?: number): Promise<void> {
-  // 1. Marca imediatamente como eliminado na lista negra permanente do browser
-  markEditionAsDeleted(id, editionNumber);
-
-  // 2. Remove imediatamente do armazenamento local para que recarregamentos não mostrem o item
-  const current = getLocalEditions();
-  const next = current.filter(
-    (i) => i.id !== id && (editionNumber === undefined || i.editionNumber !== editionNumber)
-  );
-  saveLocalEditions(next);
-
-  // 3. Executa a eliminação no Supabase (se configurado)
+  // 1. Elimina primeiro no Supabase: se falhar, nada é escondido localmente
   if (isSupabaseConfigured) {
     try {
-      // Tentativa de remoção pelo campo 'id'
       const { error: idError } = await supabase
         .from('magazine_editions')
         .delete()
         .eq('id', id);
+      if (idError) throw idError;
 
-      if (idError) {
-        console.warn('[Mosaico Angola] Aviso ao eliminar edição por ID no Supabase:', idError.message || idError);
-      }
-
-      // Tentativa complementar pelo número da edição se fornecido
+      // Remoção complementar pelo número da edição (duplicados antigos)
       if (typeof editionNumber === 'number' && !isNaN(editionNumber)) {
         const { error: numError } = await supabase
           .from('magazine_editions')
           .delete()
           .eq('edition_number', editionNumber);
-
-        if (numError && !idError) {
-          console.warn('[Mosaico Angola] Aviso ao eliminar por edition_number no Supabase:', numError.message || numError);
-        }
+        if (numError) throw numError;
       }
     } catch (e) {
-      console.warn('Erro ao comunicar remoção de edição ao Supabase:', e);
+      throw toSaveError('Não foi possível eliminar a edição da revista', e);
     }
   }
+
+  // 2. Marca como eliminado e remove do armazenamento local
+  markEditionAsDeleted(id, editionNumber);
+  const current = getLocalEditions();
+  const next = current.filter(
+    (i) => i.id !== id && (editionNumber === undefined || i.editionNumber !== editionNumber)
+  );
+  saveLocalEditions(next);
 }
 
 export { uploadArticleImage as uploadMagazineCover };

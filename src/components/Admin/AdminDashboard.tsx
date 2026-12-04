@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Plus,
   Pencil,
@@ -34,6 +34,7 @@ import {
   Landmark,
   Feather,
   Building2,
+  MessageSquare,
 } from 'lucide-react';
 import {
   Article,
@@ -92,8 +93,12 @@ import { BackupModal } from './BackupModal';
 import { AdminCulturalAgendaSection } from './sections/AdminCulturalAgendaSection';
 import { AdminDiplomaticAgendaSection } from './sections/AdminDiplomaticAgendaSection';
 import { AdminEmbassyInfoSection } from './sections/AdminEmbassyInfoSection';
+import { AdminCommentsSection } from './sections/AdminCommentsSection';
+import { countPendingComments } from '../../lib/commentService';
+import { errorMessage } from '../../lib/saveError';
 
 type AdminTab =
+  | 'comentarios'
   | 'noticias'
   | 'blog'
   | 'documentos'
@@ -157,6 +162,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const { user, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('noticias');
+
+  // Comentários à espera de moderação (contador no separador)
+  const [pendingComments, setPendingComments] = useState(0);
+  const refreshPendingComments = useCallback(() => {
+    void countPendingComments().then(setPendingComments);
+  }, []);
+  useEffect(() => {
+    refreshPendingComments();
+  }, [refreshPendingComments]);
 
   // Search & Status filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -414,7 +428,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast(nextPublished ? 'Notícia publicada com sucesso!' : 'Notícia colocada em rascunho.');
       onArticlesChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado de publicação.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado de publicação.'));
       console.error(err);
     }
   };
@@ -435,7 +449,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
       onArticlesChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar destaque da notícia.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar destaque da notícia.'));
       console.error(err);
     }
   };
@@ -447,7 +461,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast('Notícia removida com sucesso.');
       onArticlesChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover a notícia.');
+      onShowToast(errorMessage(err, 'Não foi possível remover a notícia.'));
       console.error(err);
     } finally {
       setDeletingId(null);
@@ -488,7 +502,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast(nextPublished ? 'Imagem publicada com sucesso na galeria!' : 'Imagem colocada em rascunho.');
       onGalleryChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado da imagem.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado da imagem.'));
       console.error(err);
     }
   };
@@ -500,7 +514,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast('Imagem removida da galeria com sucesso.');
       onGalleryChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover o registo da galeria.');
+      onShowToast(errorMessage(err, 'Não foi possível remover o registo da galeria.'));
       console.error(err);
     } finally {
       setDeletingId(null);
@@ -532,7 +546,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast(nextPublished ? 'Vídeo publicado com sucesso!' : 'Vídeo colocado em rascunho.');
       onVideosChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado do vídeo.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado do vídeo.'));
       console.error(err);
     }
   };
@@ -544,7 +558,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast('Vídeo removido com sucesso.');
       onVideosChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover o vídeo.');
+      onShowToast(errorMessage(err, 'Não foi possível remover o vídeo.'));
       console.error(err);
     } finally {
       setDeletingId(null);
@@ -576,7 +590,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast(nextPublished ? 'Edição da revista publicada no portal!' : 'Edição colocada em rascunho.');
       onEditionsChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado da edição da revista.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado da edição da revista.'));
       console.error(err);
     }
   };
@@ -589,7 +603,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast('Edição da revista removida com sucesso.');
       onEditionsChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover a edição.');
+      onShowToast(errorMessage(err, 'Não foi possível remover a edição.'));
       console.error(err);
     } finally {
       setDeletingId(null);
@@ -646,7 +660,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
       onWondersChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado da maravilha natural.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado da maravilha natural.'));
       console.error(err);
     }
   };
@@ -658,7 +672,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast('Maravilha natural removida com sucesso.');
       onWondersChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover a maravilha natural.');
+      onShowToast(errorMessage(err, 'Não foi possível remover a maravilha natural.'));
       console.error(err);
     } finally {
       setDeletingId(null);
@@ -706,7 +720,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
       onConsularDocsChanged();
     } catch (err) {
-      onShowToast('Erro ao atualizar estado do documento consular.');
+      onShowToast(errorMessage(err, 'Erro ao atualizar estado do documento consular.'));
       console.error(err);
     }
   };
@@ -718,7 +732,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onShowToast('Documento consular removido com sucesso.');
       onConsularDocsChanged();
     } catch (err) {
-      onShowToast('Não foi possível remover o documento consular.');
+      onShowToast(errorMessage(err, 'Não foi possível remover o documento consular.'));
       console.error(err);
     } finally {
       setDeletingId(null);
@@ -1199,10 +1213,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <Building2 className="w-4 h-4" />
             <span>Dados da Embaixada</span>
           </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('comentarios');
+              setSearchQuery('');
+              refreshPendingComments();
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === 'comentarios'
+                ? 'bg-[#d9251d] text-white shadow-xs'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Comentários</span>
+            {pendingComments > 0 && (
+              <span
+                title={`${pendingComments} por moderar`}
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeTab === 'comentarios' ? 'bg-white/20 text-white' : 'bg-amber-500 text-white'
+                }`}
+              >
+                {pendingComments}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* SEARCH AND STATUS FILTER BAR */}
-        {activeTab !== 'dados-embaixada' && (
+        {activeTab !== 'dados-embaixada' && activeTab !== 'comentarios' && (
           <div className="bg-white p-3.5 rounded-xl border border-gray-200/80 shadow-xs mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -2356,6 +2396,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             embassyInfo={embassyInfo}
             onEmbassyInfoChanged={onEmbassyInfoChanged}
             onShowToast={onShowToast}
+          />
+        )}
+
+        {/* TAB 10: MODERAÇÃO DE COMENTÁRIOS */}
+        {activeTab === 'comentarios' && (
+          <AdminCommentsSection
+            articles={articles}
+            onShowToast={onShowToast}
+            onChanged={() => {
+              refreshPendingComments();
+              onArticlesChanged();
+            }}
           />
         )}
           </div>

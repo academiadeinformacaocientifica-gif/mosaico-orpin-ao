@@ -5,6 +5,7 @@
 
 import React, { useRef, useState } from 'react';
 import { X, Upload, Loader2, Save, Newspaper, Feather } from 'lucide-react';
+import { errorMessage } from '../../lib/saveError';
 import { Article, CategoryId } from '../../types';
 import { ArticleInput, slugify, uploadArticleImage } from '../../lib/articleService';
 
@@ -89,7 +90,7 @@ export const ArticleFormModal: React.FC<ArticleFormModalProps> = ({
       const url = await uploadArticleImage(file);
       setImageUrl(url);
     } catch (err) {
-      setError('Falha ao enviar a imagem. Tente novamente.');
+      setError(errorMessage(err, 'Falha ao enviar a imagem. Tente novamente.'));
       console.error(err);
     } finally {
       setUploading(false);
@@ -142,7 +143,7 @@ export const ArticleFormModal: React.FC<ArticleFormModalProps> = ({
     try {
       await onSave(initialArticle?.id || null, input, isPublished);
     } catch (err) {
-      setError('Não foi possível guardar a notícia. Tente novamente.');
+      setError(errorMessage(err, 'Não foi possível guardar a notícia. Tente novamente.'));
       console.error(err);
       setSaving(false);
     }

@@ -6,6 +6,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { ConsularDocument, consularDocuments as initialConsularDocuments } from '../data/consularServices';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_consular_documents_v1';
 const DELETED_DOCS_KEY = 'mosaico_deleted_consular_docs_v1';
@@ -175,10 +176,12 @@ export async function fetchConsularDocuments(): Promise<ConsularDocument[]> {
 
 export async function createConsularDocument(input: ConsularDocumentInput): Promise<ConsularDocument> {
   const isPublished = input.isPublished !== false;
+  // A coluna id é text sem valor por defeito: tem de ser gerada aqui.
+  const id = `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
   if (isSupabaseConfigured) {
     try {
-      const row = docToRow(input);
+      const row = { id, ...docToRow(input) };
       const { data, error } = await supabase
         .from('consular_documents')
         .insert(row)
@@ -193,13 +196,13 @@ export async function createConsularDocument(input: ConsularDocumentInput): Prom
         saveLocalConsularDocuments(updated);
         return item;
       }
+      throw toSaveError('Não foi possível gravar o documento consular', error);
     } catch (err) {
-      console.warn('Erro ao criar no Supabase, guardando localmente:', err);
+      throw toSaveError('Não foi possível gravar o documento consular', err);
     }
   }
 
-  // Fallback Local
-  const id = `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  // Sem Supabase (modo local)
   const newDoc: ConsularDocument = {
     id,
     title: input.title,
@@ -252,8 +255,9 @@ export async function updateConsularDocument(
         saveLocalConsularDocuments(next);
         return updatedItem;
       }
+      throw toSaveError('Não foi possível atualizar o documento consular', error);
     } catch (err) {
-      console.warn('Erro ao atualizar no Supabase, guardando localmente:', err);
+      throw toSaveError('Não foi possível atualizar o documento consular', err);
     }
   }
 
@@ -282,19 +286,16 @@ export async function updateConsularDocument(
 }
 
 export async function deleteConsularDocument(id: string): Promise<void> {
-  markDocAsDeleted(id);
-
   if (isSupabaseConfigured) {
     try {
       const { error } = await supabase.from('consular_documents').delete().eq('id', id);
-      if (error) {
-        console.warn('Erro ao eliminar no Supabase:', error.message);
-      }
+      if (error) throw error;
     } catch (err) {
-      console.warn('Erro ao eliminar no Supabase:', err);
+      throw toSaveError('Não foi possível eliminar o documento consular', err);
     }
   }
 
+  markDocAsDeleted(id);
   const current = getLocalConsularDocuments();
   saveLocalConsularDocuments(current.filter((d) => d.id !== id));
 }
@@ -313,18 +314,16 @@ export async function uploadConsularDocumentFile(file: File): Promise<string> {
           contentType: file.type || 'application/pdf',
         });
 
-      if (!error) {
-        const { data } = supabase.storage.from('article-images').getPublicUrl(path);
-        if (data?.publicUrl) {
-          return data.publicUrl;
-        }
-      }
+      if (error) throw error;
+      const { data } = supabase.storage.from('article-images').getPublicUrl(path);
+      if (!data?.publicUrl) throw new Error('URL público do ficheiro não disponível.');
+      return data.publicUrl;
     } catch (err) {
-      console.warn('Falha no upload para bucket Supabase, usando leitor de ficheiro:', err);
+      throw toSaveError('Não foi possível enviar o ficheiro', err);
     }
   }
 
-  // Fallback to data URL or object URL
+  // Sem Supabase (modo local): ficheiro embutido como data URL
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);

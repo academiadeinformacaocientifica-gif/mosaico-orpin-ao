@@ -26,6 +26,7 @@ import {
   toggleCulturalEventPublish,
 } from '../../../lib/culturalAgendaService';
 import { CulturalEventFormModal } from '../CulturalEventFormModal';
+import { errorMessage } from '../../../lib/saveError';
 
 interface AdminCulturalAgendaSectionProps {
   culturalEvents: CulturalEvent[];
@@ -73,20 +74,16 @@ export const AdminCulturalAgendaSection: React.FC<AdminCulturalAgendaSectionProp
     });
   }, [culturalEvents, searchQuery, statusFilter]);
 
+  // Erros são propagados ao formulário, que os mostra e fica aberto.
   const handleSave = async (id: string | null, input: CulturalEventInput) => {
-    try {
-      if (id) {
-        await updateCulturalEvent(id, input);
-        onShowToast('Evento cultural atualizado com sucesso!');
-      } else {
-        await createCulturalEvent(input);
-        onShowToast('Novo evento cultural registado com sucesso!');
-      }
-      onEventsChanged();
-    } catch (err: unknown) {
-      console.error(err);
-      onShowToast(err instanceof Error ? err.message : 'Erro ao guardar evento.');
+    if (id) {
+      await updateCulturalEvent(id, input);
+      onShowToast('Evento cultural atualizado com sucesso!');
+    } else {
+      await createCulturalEvent(input);
+      onShowToast('Novo evento cultural registado com sucesso!');
     }
+    onEventsChanged();
   };
 
   const handleTogglePublish = async (event: CulturalEvent) => {
@@ -100,7 +97,7 @@ export const AdminCulturalAgendaSection: React.FC<AdminCulturalAgendaSectionProp
       onEventsChanged();
     } catch (err: unknown) {
       console.error(err);
-      onShowToast('Falha ao alterar estado de publicação.');
+      onShowToast(errorMessage(err, 'Falha ao alterar estado de publicação.'));
     }
   };
 
@@ -113,7 +110,7 @@ export const AdminCulturalAgendaSection: React.FC<AdminCulturalAgendaSectionProp
       onEventsChanged();
     } catch (err: unknown) {
       console.error(err);
-      onShowToast('Falha ao remover o evento.');
+      onShowToast(errorMessage(err, 'Falha ao remover o evento.'));
     } finally {
       setDeletingId(null);
     }

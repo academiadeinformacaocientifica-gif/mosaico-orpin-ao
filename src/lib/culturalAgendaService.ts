@@ -6,6 +6,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { CulturalEvent } from '../types';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_cultural_events_v1';
 const DELETED_EVENTS_KEY = 'mosaico_deleted_cultural_events_v1';
@@ -167,12 +168,8 @@ export async function createCulturalEvent(input: CulturalEventInput): Promise<Cu
     createdAt: new Date().toISOString(),
   };
 
-  // 1. Guardar localmente
-  const current = getLocalCulturalEvents();
-  const updated = [newEvent, ...current];
-  saveLocalCulturalEvents(updated);
-
-  // 2. Se Supabase configurado, persistir
+  // 1. Se Supabase configurado, persistir primeiro (falha => erro visível)
+  let saved = newEvent;
   if (isSupabaseConfigured) {
     try {
       const row = {
@@ -186,17 +183,17 @@ export async function createCulturalEvent(input: CulturalEventInput): Promise<Cu
         .select()
         .single();
 
-      if (error) {
-        console.warn('[Mosaico Angola] Falha ao persistir evento cultural no Supabase, mantido localmente:', error.message);
-      } else if (data) {
-        return rowToCulturalEvent(data);
-      }
+      if (error || !data) throw error;
+      saved = rowToCulturalEvent(data);
     } catch (err) {
-      console.warn('[Mosaico Angola] Exceção de rede ao persistir evento cultural no Supabase, mantido localmente:', err);
+      throw toSaveError('Não foi possível gravar o evento cultural', err);
     }
   }
 
-  return newEvent;
+  // 2. Atualizar a cópia local
+  const current = getLocalCulturalEvents();
+  saveLocalCulturalEvents([saved, ...current.filter((e) => e.id !== saved.id)]);
+  return saved;
 }
 
 export async function updateCulturalEvent(
@@ -210,14 +207,12 @@ export async function updateCulturalEvent(
     throw new Error('Evento cultural não encontrado');
   }
 
-  const updatedEvent: CulturalEvent = {
+  let updatedEvent: CulturalEvent = {
     ...current[index],
     ...input,
   };
-  current[index] = updatedEvent;
-  saveLocalCulturalEvents(current);
 
-  // 2. Se Supabase configurado, atualizar
+  // 2. Se Supabase configurado, atualizar primeiro (falha => erro visível)
   if (isSupabaseConfigured) {
     try {
       const patch: Record<string, unknown> = {};
@@ -241,16 +236,15 @@ export async function updateCulturalEvent(
         .select()
         .single();
 
-      if (error) {
-        console.warn('[Mosaico Angola] Falha ao atualizar evento cultural no Supabase, mantido localmente:', error.message);
-      } else if (data) {
-        return rowToCulturalEvent(data);
-      }
+      if (error || !data) throw error;
+      updatedEvent = rowToCulturalEvent(data);
     } catch (err) {
-      console.warn('[Mosaico Angola] Exceção de rede ao atualizar evento cultural no Supabase, mantido localmente:', err);
+      throw toSaveError('Não foi possível atualizar o evento cultural', err);
     }
   }
 
+  current[index] = updatedEvent;
+  saveLocalCulturalEvents(current);
   return updatedEvent;
 }
 
@@ -268,26 +262,21 @@ export async function toggleCulturalEventPublish(id: string): Promise<CulturalEv
 }
 
 export async function deleteCulturalEvent(id: string): Promise<void> {
-  markEventAsDeleted(id);
-
-  // 1. Remover localmente
-  const current = getLocalCulturalEvents();
-  const filtered = current.filter((e) => e.id !== id);
-  saveLocalCulturalEvents(filtered);
-
-  // 2. Remover do Supabase se configurado
+  // 1. Remover do Supabase primeiro: se falhar, nada é escondido localmente
   if (isSupabaseConfigured) {
     try {
       const { error } = await supabase
         .from('cultural_events')
         .delete()
         .eq('id', id);
-
-      if (error) {
-        console.warn('[Mosaico Angola] Falha ao apagar evento cultural no Supabase:', error.message);
-      }
+      if (error) throw error;
     } catch (err) {
-      console.warn('[Mosaico Angola] Exceção de rede ao apagar evento cultural no Supabase:', err);
+      throw toSaveError('Não foi possível eliminar o evento cultural', err);
     }
   }
+
+  // 2. Remover localmente
+  markEventAsDeleted(id);
+  const current = getLocalCulturalEvents();
+  saveLocalCulturalEvents(current.filter((e) => e.id !== id));
 }

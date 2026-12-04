@@ -8,6 +8,7 @@ import { Article, CategoryId, Comment } from '../types';
 import { initialArticles } from '../data/articles';
 import { optimizeImage, fileToDataUrl } from './imageOptimizer';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_articles_v5';
 
@@ -209,8 +210,9 @@ export async function createArticle(article: ArticleInput): Promise<Article> {
         saveLocalArticles([saved, ...current.filter((a) => a.id !== saved.id)]);
         return saved;
       }
+      throw toSaveError('Não foi possível gravar a notícia', error);
     } catch (err) {
-      console.warn('Erro ao guardar no Supabase, a guardar localmente:', err);
+      throw toSaveError('Não foi possível gravar a notícia', err);
     }
   }
 
@@ -246,7 +248,15 @@ export async function updateArticle(id: string, article: ArticleInput): Promise<
   };
 
   if (isSupabaseConfigured) {
-    const row = articleToRow(updatedArticle);
+    // Gostos e comentários são geridos à parte (mosaico_like_article e
+    // article_comments): a edição de uma notícia nunca os regrava, para não
+    // apagar valores mais recentes do que os que o painel tem em memória.
+    const {
+      likes: _likes,
+      comments_count: _commentsCount,
+      comments: _comments,
+      ...row
+    } = articleToRow(updatedArticle);
     try {
       const updatePayload: any = { ...row, updated_at: new Date().toISOString() };
       let { data, error } = await supabase
@@ -279,8 +289,9 @@ export async function updateArticle(id: string, article: ArticleInput): Promise<
         saveLocalArticles(current.map((a) => (a.id === id ? saved : a)));
         return saved;
       }
+      throw toSaveError('Não foi possível atualizar a notícia', error);
     } catch (err) {
-      console.warn('Erro ao atualizar no Supabase, a atualizar localmente:', err);
+      throw toSaveError('Não foi possível atualizar a notícia', err);
     }
   }
 
@@ -296,9 +307,10 @@ export async function updateArticle(id: string, article: ArticleInput): Promise<
 export async function deleteArticle(id: string): Promise<void> {
   if (isSupabaseConfigured) {
     try {
-      await supabase.from('articles').delete().eq('id', id);
+      const { error } = await supabase.from('articles').delete().eq('id', id);
+      if (error) throw error;
     } catch (err) {
-      console.warn('Erro ao eliminar no Supabase:', err);
+      throw toSaveError('Não foi possível eliminar a notícia', err);
     }
   }
   const current = getLocalArticles();
@@ -335,20 +347,18 @@ export async function uploadArticleImage(file: File): Promise<string> {
           contentType: 'image/jpeg',
         });
 
-      if (!error) {
-        const { data } = supabase.storage.from('article-images').getPublicUrl(path);
-        if (data?.publicUrl) {
-          return data.publicUrl;
-        }
-      } else {
-        console.warn('[Storage] Aviso no bucket "article-images" do Supabase:', error.message);
-      }
+      if (error) throw error;
+      const { data } = supabase.storage.from('article-images').getPublicUrl(path);
+      if (!data?.publicUrl) throw new Error('URL público da imagem não disponível.');
+      return data.publicUrl;
     } catch (err) {
-      console.warn('[Storage] Falha ao enviar para o bucket do Supabase, usando versão local otimizada:', err);
+      // Não devolve a imagem embutida (data URL): ficaria gravada na base de
+      // dados em vez do armazenamento, ou só no navegador do editor.
+      throw toSaveError('Não foi possível enviar a imagem', err);
     }
   }
 
-  // 3. Fallback: devolve a versão otimizada leve (< 150KB), evitando QuotaExceededError
+  // 3. Sem Supabase (modo local/desenvolvimento): versão otimizada embutida (< 150KB)
   return optimizedDataUrl;
 }
 
@@ -367,17 +377,34 @@ export async function addArticleComment(articleId: string, comment: Comment): Pr
   saveLocalArticles(updated);
 }
 
-export async function toggleArticleLike(articleId: string, increment: boolean): Promise<void> {
+/**
+ * Regista (+1) ou retira (-1) um gosto numa notícia.
+ * Com Supabase, usa a função mosaico_like_article (contador partilhado por
+ * todos os visitantes) e devolve o novo total. Devolve null sem Supabase
+ * (só fica guardado localmente) ou se o servidor não responder.
+ */
+export async function toggleArticleLike(articleId: string, increment: boolean): Promise<number | null> {
   const current = getLocalArticles();
-  const updated = current.map((a) => {
-    if (a.id === articleId) {
-      return {
-        ...a,
-        likes: Math.max(0, a.likes + (increment ? 1 : -1)),
-      };
-    }
-    return a;
-  });
+  const updated = current.map((a) =>
+    a.id === articleId ? { ...a, likes: Math.max(0, a.likes + (increment ? 1 : -1)) } : a
+  );
   saveLocalArticles(updated);
+
+  if (!isSupabaseConfigured) return null;
+
+  try {
+    const { data, error } = await supabase.rpc('mosaico_like_article', {
+      p_article_id: articleId,
+      p_delta: increment ? 1 : -1,
+    });
+    if (error) {
+      console.warn('[Mosaico Angola] Gosto não registado no servidor:', error.message);
+      return null;
+    }
+    return typeof data === 'number' ? data : null;
+  } catch (err) {
+    console.warn('[Mosaico Angola] Falha de ligação ao registar gosto:', err);
+    return null;
+  }
 }
 

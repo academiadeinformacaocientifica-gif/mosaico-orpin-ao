@@ -16,6 +16,7 @@ import {
   FolderArchive,
   Link as LinkIcon,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/saveError';
 import { GalleryItem } from '../../types';
 import { GalleryInput, uploadGalleryImage } from '../../lib/galleryService';
 
@@ -84,7 +85,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
       }
       setImages((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
-      setError('Falha ao enviar algumas imagens. Pode tentar novamente ou usar URLs diretos.');
+      setError(errorMessage(err, 'Falha ao enviar algumas imagens. Pode tentar novamente ou usar URLs diretos.'));
       console.error(err);
     } finally {
       setUploading(false);
@@ -176,7 +177,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
         await onSave(null, inputs);
       }
     } catch (err) {
-      setError('Não foi possível guardar na galeria. Tente novamente.');
+      setError(errorMessage(err, 'Não foi possível guardar na galeria. Tente novamente.'));
       console.error(err);
     } finally {
       setSaving(false);

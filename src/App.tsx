@@ -346,32 +346,29 @@ export default function App() {
   };
 
   const handleToggleLike = (articleId: string) => {
+    // Os efeitos (pedido ao servidor, toast) ficam fora das funções de
+    // actualização de estado, que o React pode invocar mais de uma vez.
+    const increment = !likedIds.has(articleId);
+
     setLikedIds((prev) => {
       const next = new Set(prev);
-      const isAlreadyLiked = next.has(articleId);
-      if (isAlreadyLiked) {
-        next.delete(articleId);
-      } else {
-        next.add(articleId);
-        showToast('Gosto registado no artigo!');
-      }
+      if (increment) next.add(articleId);
+      else next.delete(articleId);
+      return next;
+    });
+    if (increment) showToast('Gosto registado no artigo!');
 
-      const increment = !isAlreadyLiked;
-      toggleArticleLike(articleId, increment);
-
+    const applyLikes = (compute: (current: number) => number) =>
       setArticles((prevArticles) =>
-        prevArticles.map((art) => {
-          if (art.id === articleId) {
-            return {
-              ...art,
-              likes: Math.max(0, art.likes + (increment ? 1 : -1)),
-            };
-          }
-          return art;
-        })
+        prevArticles.map((art) =>
+          art.id === articleId ? { ...art, likes: compute(art.likes) } : art
+        )
       );
 
-      return next;
+    // Actualização imediata no ecrã; depois acerta com o total do servidor.
+    applyLikes((current) => Math.max(0, current + (increment ? 1 : -1)));
+    void toggleArticleLike(articleId, increment).then((serverLikes) => {
+      if (serverLikes !== null) applyLikes(() => serverLikes);
     });
   };
 

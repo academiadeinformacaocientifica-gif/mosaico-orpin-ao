@@ -7,6 +7,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { NaturalWonder, WonderFact, angolaNaturalWonders } from '../data/wondersData';
 import { uploadArticleImage } from './articleService';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_natural_wonders_v1';
 const DELETED_WONDERS_KEY = 'mosaico_deleted_wonders_v1';
@@ -242,8 +243,9 @@ export async function createNaturalWonder(input: NaturalWonderInput): Promise<Na
         saveLocalWonders(updated);
         return item;
       }
+      throw toSaveError('Não foi possível gravar a maravilha', error);
     } catch (e) {
-      console.warn('Fallback to local storage for natural wonder creation:', e);
+      throw toSaveError('Não foi possível gravar a maravilha', e);
     }
   }
 
@@ -306,8 +308,9 @@ export async function updateNaturalWonder(id: string, input: NaturalWonderInput)
         saveLocalWonders(next);
         return updatedItem;
       }
+      throw toSaveError('Não foi possível atualizar a maravilha', error);
     } catch (e) {
-      console.warn('Fallback to local storage for wonder update:', e);
+      throw toSaveError('Não foi possível atualizar a maravilha', e);
     }
   }
 
@@ -338,25 +341,21 @@ export async function updateNaturalWonder(id: string, input: NaturalWonderInput)
 }
 
 export async function deleteNaturalWonder(id: string): Promise<void> {
-  // 1. Marca imediatamente como eliminado na blacklist do browser
-  markWonderAsDeleted(id);
-
-  // 2. Remove imediatamente do armazenamento local
-  const current = getLocalWonders();
-  const next = current.filter((i) => i.id !== id);
-  saveLocalWonders(next);
-
-  // 3. Executa eliminação no Supabase se configurado
+  // 1. Elimina primeiro no Supabase: se falhar, nada é escondido localmente
   if (isSupabaseConfigured) {
     try {
       const { error } = await supabase.from('natural_wonders').delete().eq('id', id);
-      if (error) {
-        console.warn('[Mosaico Angola] Aviso ao eliminar maravilha no Supabase:', error.message || error);
-      }
+      if (error) throw error;
     } catch (e) {
-      console.warn('Error deleting natural wonder on Supabase:', e);
+      throw toSaveError('Não foi possível eliminar a maravilha', e);
     }
   }
+
+  // 2. Marca como eliminado e remove do armazenamento local
+  markWonderAsDeleted(id);
+  const current = getLocalWonders();
+  const next = current.filter((i) => i.id !== id);
+  saveLocalWonders(next);
 }
 
 export { uploadArticleImage as uploadWonderImage };

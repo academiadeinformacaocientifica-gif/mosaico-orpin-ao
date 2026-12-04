@@ -15,6 +15,7 @@ import {
   FileText,
   CheckCircle2,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/saveError';
 import { MagazineEdition } from '../../types';
 import {
   MagazineEditionInput,
@@ -89,9 +90,7 @@ export const EditionFormModal: React.FC<EditionFormModalProps> = ({
       const url = await uploadMagazineCover(file);
       setCoverImage(url);
     } catch (err) {
-      setError(
-        'Falha ao enviar a imagem de capa. Tente novamente ou use um URL direto.'
-      );
+      setError(errorMessage(err, 'Falha ao enviar a imagem de capa. Tente novamente ou use um URL direto.'));
       console.error(err);
     } finally {
       setUploadingCover(false);
@@ -139,9 +138,7 @@ export const EditionFormModal: React.FC<EditionFormModalProps> = ({
     try {
       await onSave(initialEdition?.id || null, input);
     } catch (err) {
-      setError(
-        'Não foi possível guardar a edição da revista. Tente novamente.'
-      );
+      setError(errorMessage(err, 'Não foi possível guardar a edição da revista. Tente novamente.'));
       console.error(err);
     } finally {
       setSaving(false);

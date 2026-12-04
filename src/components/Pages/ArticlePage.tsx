@@ -18,9 +18,27 @@ import {
   ArrowUp,
   Tag
 } from 'lucide-react';
-import { Article, NavPage } from '../../types';
+import { Article, Comment, NavPage } from '../../types';
 import { sanitizeText } from '../../lib/sanitizer';
 import { consumeRateLimit, checkCooldown } from '../../lib/rateLimiter';
+import {
+  commentsAreShared,
+  fetchApprovedComments,
+  submitComment,
+} from '../../lib/commentService';
+import { errorMessage } from '../../lib/saveError';
+
+const COMMENT_LIKES_KEY = 'mosaico_comment_likes_v1';
+
+function loadLikedComments(): Set<string> {
+  try {
+    const saved = localStorage.getItem(COMMENT_LIKES_KEY);
+    if (saved) return new Set(JSON.parse(saved));
+  } catch {
+    // ignore
+  }
+  return new Set<string>();
+}
 
 interface ArticlePageProps {
   article: Article;
@@ -56,6 +74,51 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
   const [authorName, setAuthorName] = useState('');
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // Comentários partilhados (Supabase): só os aprovados são mostrados.
+  const [sharedComments, setSharedComments] = useState<Comment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(commentsAreShared);
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [commentNotice, setCommentNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [likedCommentIds, setLikedCommentIds] = useState<Set<string>>(loadLikedComments);
+
+  useEffect(() => {
+    setCommentNotice(null);
+    if (!commentsAreShared) return;
+    let active = true;
+    setCommentsLoading(true);
+    fetchApprovedComments(article.id)
+      .then((list) => {
+        if (active) setSharedComments(list);
+      })
+      .finally(() => {
+        if (active) setCommentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [article.id]);
+
+  const displayedComments: Comment[] = commentsAreShared ? sharedComments : article.comments || [];
+
+  const handleLikeDisplayedComment = (commentId: string) => {
+    if (!commentsAreShared) {
+      onLikeComment(article.id, commentId);
+      return;
+    }
+    // Gostos em comentários são apenas uma marca pessoal neste navegador.
+    setLikedCommentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(commentId)) next.delete(commentId);
+      else next.add(commentId);
+      try {
+        localStorage.setItem(COMMENT_LIKES_KEY, JSON.stringify(Array.from(next)));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     // Scroll window to top when article is loaded or changes
@@ -106,8 +169,10 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
     }
   };
 
-  const handleSubmitComment = (e: React.FormEvent) => {
+  const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingComment) return;
+    setCommentNotice(null);
 
     const cd = checkCooldown(`comment_${article.id}`, 5);
     if (!cd.allowed) {
@@ -129,9 +194,29 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
       return;
     }
 
-    onAddComment(article.id, cleanComment, cleanAuthor);
-    setNewComment('');
-    onShowToast('Comentário publicado com sucesso!');
+    if (!commentsAreShared) {
+      onAddComment(article.id, cleanComment, cleanAuthor);
+      setNewComment('');
+      onShowToast('Comentário publicado com sucesso!');
+      return;
+    }
+
+    setSubmittingComment(true);
+    try {
+      await submitComment(article.id, cleanAuthor, cleanComment);
+      setNewComment('');
+      setCommentNotice({
+        kind: 'ok',
+        text: 'Obrigado! O seu comentário foi enviado e será publicado após moderação pela redação.',
+      });
+    } catch (err) {
+      setCommentNotice({
+        kind: 'error',
+        text: errorMessage(err, 'Não foi possível enviar o comentário. Tente novamente mais tarde.'),
+      });
+    } finally {
+      setSubmittingComment(false);
+    }
   };
 
   const relatedArticles = allArticles
@@ -380,7 +465,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
         <div className="pt-8 border-t border-gray-200">
           <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-[#d9251d]" />
-            <span>Espaço de Diálogo & Comentários ({article.comments?.length || 0})</span>
+            <span>Espaço de Diálogo & Comentários ({displayedComments.length})</span>
           </h3>
 
           {/* NEW COMMENT FORM */}
@@ -404,21 +489,51 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               required
               className="p-3 text-xs bg-white rounded-lg border border-gray-300 outline-none focus:border-[#d9251d] resize-none transition-colors"
             />
-            <div className="flex justify-end">
+            {commentNotice && (
+              <p
+                role={commentNotice.kind === 'error' ? 'alert' : 'status'}
+                className={`text-xs px-3 py-2 rounded-lg border ${
+                  commentNotice.kind === 'ok'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-red-50 border-red-200 text-red-700'
+                }`}
+              >
+                {commentNotice.text}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              {commentsAreShared ? (
+                <span className="text-[11px] text-gray-500">
+                  Os comentários são publicados após moderação pela redação.
+                </span>
+              ) : (
+                <span />
+              )}
               <button
                 type="submit"
-                className="bg-[#d9251d] hover:bg-[#b01b14] text-white text-xs font-bold px-5 py-2.5 rounded-lg flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                disabled={submittingComment}
+                className="bg-[#d9251d] hover:bg-[#b01b14] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold px-5 py-2.5 rounded-lg flex items-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Publicar Comentário</span>
+                <span>
+                  {submittingComment
+                    ? 'A enviar...'
+                    : commentsAreShared
+                      ? 'Enviar Comentário'
+                      : 'Publicar Comentário'}
+                </span>
               </button>
             </div>
           </form>
 
           {/* COMMENTS LIST */}
           <div className="space-y-3.5">
-            {article.comments && article.comments.length > 0 ? (
-              article.comments.map((comm) => (
+            {commentsLoading ? (
+              <div className="text-center py-6 text-xs text-gray-400">A carregar comentários...</div>
+            ) : displayedComments.length > 0 ? (
+              displayedComments.map((comm) => {
+                const liked = commentsAreShared ? likedCommentIds.has(comm.id) : Boolean(comm.likedByUser);
+                return (
                 <div key={comm.id} className="p-4 bg-gray-50 rounded-xl border border-gray-200/80 shadow-xs flex flex-col gap-2">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2.5">
@@ -437,17 +552,23 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
                   </p>
                   <div className="flex items-center justify-end gap-2 pl-10 pt-1 text-xs">
                     <button
-                      onClick={() => onLikeComment(article.id, comm.id)}
+                      onClick={() => handleLikeDisplayedComment(comm.id)}
+                      aria-pressed={liked}
                       className={`flex items-center gap-1 cursor-pointer transition-colors ${
-                        comm.likedByUser ? 'text-[#d9251d] font-bold' : 'text-gray-500 hover:text-[#d9251d]'
+                        liked ? 'text-[#d9251d] font-bold' : 'text-gray-500 hover:text-[#d9251d]'
                       }`}
                     >
-                      <Heart className={`w-3.5 h-3.5 ${comm.likedByUser ? 'fill-current text-[#d9251d]' : ''}`} />
-                      <span>{comm.likes} {comm.likes === 1 ? 'gosto' : 'gostos'}</span>
+                      <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current text-[#d9251d]' : ''}`} />
+                      {commentsAreShared ? (
+                        <span>{liked ? 'Gostei' : 'Gosto'}</span>
+                      ) : (
+                        <span>{comm.likes} {comm.likes === 1 ? 'gosto' : 'gostos'}</span>
+                      )}
                     </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             ) : (
               <div className="text-center py-8 text-xs text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
                 Ainda não existem comentários. Seja o primeiro a partilhar uma reflexão sobre esta publicação!

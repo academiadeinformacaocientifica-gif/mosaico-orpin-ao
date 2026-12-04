@@ -5,6 +5,7 @@
 
 import React, { useRef, useState } from 'react';
 import { X, Upload, Loader2, Save, Video as VideoIcon, CheckCircle2, Play } from 'lucide-react';
+import { errorMessage } from '../../lib/saveError';
 import { VideoItem } from '../../types';
 import { VideoInput, uploadVideoFile, extractVideoMetadata } from '../../lib/videoService';
 import { uploadGalleryImage } from '../../lib/galleryService';
@@ -58,7 +59,7 @@ export const VideoFormModal: React.FC<VideoFormModalProps> = ({
       const url = await uploadGalleryImage(file);
       setImage(url);
     } catch (err) {
-      setError('Falha ao enviar a miniatura. Tente novamente ou use um URL direto.');
+      setError(errorMessage(err, 'Falha ao enviar a miniatura. Tente novamente ou use um URL direto.'));
       console.error(err);
     } finally {
       setUploadingImage(false);
@@ -139,7 +140,7 @@ export const VideoFormModal: React.FC<VideoFormModalProps> = ({
     try {
       await onSave(initialItem?.id || null, input);
     } catch (err) {
-      setError('Não foi possível guardar o vídeo. Tente novamente.');
+      setError(errorMessage(err, 'Não foi possível guardar o vídeo. Tente novamente.'));
       console.error(err);
     } finally {
       setSaving(false);

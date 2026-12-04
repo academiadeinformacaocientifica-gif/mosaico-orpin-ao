@@ -7,6 +7,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { VideoItem } from '../types';
 import { initialVideoItems } from '../data/videosData';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_video_items_v1';
 const DELETED_VIDEOS_KEY = 'mosaico_deleted_videos_v1';
@@ -212,8 +213,9 @@ export async function createVideoItem(input: VideoInput): Promise<VideoItem> {
         saveLocalVideos(updated);
         return item;
       }
+      throw toSaveError('Não foi possível gravar o vídeo', error);
     } catch (e) {
-      console.warn('Fallback to local storage for video item:', e);
+      throw toSaveError('Não foi possível gravar o vídeo', e);
     }
   }
 
@@ -271,8 +273,9 @@ export async function updateVideoItem(id: string, input: VideoInput): Promise<Vi
         saveLocalVideos(next);
         return updatedItem;
       }
+      throw toSaveError('Não foi possível atualizar o vídeo', error);
     } catch (e) {
-      console.warn('Fallback to local storage for video update:', e);
+      throw toSaveError('Não foi possível atualizar o vídeo', e);
     }
   }
 
@@ -296,25 +299,21 @@ export async function updateVideoItem(id: string, input: VideoInput): Promise<Vi
 }
 
 export async function deleteVideoItem(id: string): Promise<void> {
-  // 1. Marca imediatamente como eliminado na blacklist do browser
-  markVideoAsDeleted(id);
-
-  // 2. Remove imediatamente do armazenamento local
-  const current = getLocalVideos();
-  const next = current.filter((i) => i.id !== id);
-  saveLocalVideos(next);
-
-  // 3. Executa eliminação no Supabase se configurado
+  // 1. Elimina primeiro no Supabase: se falhar, nada é escondido localmente
   if (isSupabaseConfigured) {
     try {
       const { error } = await supabase.from('video_items').delete().eq('id', id);
-      if (error) {
-        console.warn('[Mosaico Angola] Aviso ao eliminar vídeo no Supabase:', error.message || error);
-      }
+      if (error) throw error;
     } catch (e) {
-      console.warn('Error deleting video item on Supabase:', e);
+      throw toSaveError('Não foi possível eliminar o vídeo', e);
     }
   }
+
+  // 2. Marca como eliminado e remove do armazenamento local
+  markVideoAsDeleted(id);
+  const current = getLocalVideos();
+  const next = current.filter((i) => i.id !== id);
+  saveLocalVideos(next);
 }
 
 /**
@@ -347,20 +346,18 @@ export async function uploadVideoFile(
           contentType: file.type || 'video/mp4',
         });
 
-      if (!error && data) {
-        const { data: pubData } = supabase.storage.from('article-images').getPublicUrl(path);
-        if (pubData?.publicUrl) {
-          return pubData.publicUrl;
-        }
-      } else if (error) {
-        console.warn('[Storage] Aviso ao enviar vídeo para o Supabase:', error.message);
-      }
+      if (error || !data) throw error;
+      const { data: pubData } = supabase.storage.from('article-images').getPublicUrl(path);
+      if (!pubData?.publicUrl) throw new Error('URL público do vídeo não disponível.');
+      return pubData.publicUrl;
     } catch (err) {
-      console.warn('[Storage] Falha no upload de vídeo para o Supabase:', err);
+      // Um URL temporário do navegador (blob:) deixaria de funcionar ao fechar
+      // a página e nunca seria visível para o público.
+      throw toSaveError('Não foi possível enviar o vídeo', err);
     }
   }
 
-  // Fallback local: cria um URL de objeto temporário do navegador
+  // Sem Supabase (modo local/desenvolvimento): URL temporário do navegador
   return URL.createObjectURL(file);
 }
 

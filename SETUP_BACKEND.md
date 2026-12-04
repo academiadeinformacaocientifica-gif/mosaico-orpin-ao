@@ -89,6 +89,10 @@ Uma vez autenticado no painel `/admin`, terá permissão total para:
 - **Multimédia:** Enviar fotografias para a Galeria e gerir Vídeos da Embaixada.
 - **Revista Mosaico:** Adicionar novas edições em PDF e atualizar capas.
 - **7 Maravilhas & Documentos Consulares:** Gerir fichas técnicas e documentos descarregáveis.
+- **Comentários:** os comentários dos leitores ficam *pendentes* até serem aprovados no separador **Comentários** do painel (o número de pendentes aparece no separador). Só os aprovados são visíveis no portal.
+- **Gostos:** o contador de gostos de cada notícia é partilhado por todos os visitantes (função `mosaico_like_article`).
+
+> **Erros de gravação:** se o Supabase recusar uma gravação (sem permissão, sem ligação, ficheiro demasiado grande…), o painel mostra a mensagem de erro e o formulário fica aberto com os dados preenchidos. Nada é guardado apenas no navegador do editor.
 
 ---
 

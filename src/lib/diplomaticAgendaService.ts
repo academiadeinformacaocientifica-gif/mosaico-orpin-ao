@@ -6,6 +6,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { DiplomaticEvent } from '../types';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_diplomatic_events_v1';
 const DELETED_EVENTS_KEY = 'mosaico_deleted_diplomatic_events_v1';
@@ -167,12 +168,8 @@ export async function createDiplomaticEvent(input: DiplomaticEventInput): Promis
     createdAt: new Date().toISOString(),
   };
 
-  // 1. Guardar localmente
-  const current = getLocalDiplomaticEvents();
-  const updated = [newEvent, ...current];
-  saveLocalDiplomaticEvents(updated);
-
-  // 2. Se Supabase configurado, persistir
+  // 1. Se Supabase configurado, persistir primeiro (falha => erro visível)
+  let saved = newEvent;
   if (isSupabaseConfigured) {
     try {
       const row = {
@@ -186,17 +183,17 @@ export async function createDiplomaticEvent(input: DiplomaticEventInput): Promis
         .select()
         .single();
 
-      if (error) {
-        console.warn('[Mosaico Angola] Falha ao persistir compromisso diplomático no Supabase, mantido localmente:', error.message);
-      } else if (data) {
-        return rowToDiplomaticEvent(data);
-      }
+      if (error || !data) throw error;
+      saved = rowToDiplomaticEvent(data);
     } catch (err) {
-      console.warn('[Mosaico Angola] Exceção de rede ao persistir compromisso diplomático no Supabase, mantido localmente:', err);
+      throw toSaveError('Não foi possível gravar o compromisso diplomático', err);
     }
   }
 
-  return newEvent;
+  // 2. Atualizar a cópia local
+  const current = getLocalDiplomaticEvents();
+  saveLocalDiplomaticEvents([saved, ...current.filter((e) => e.id !== saved.id)]);
+  return saved;
 }
 
 export async function updateDiplomaticEvent(
@@ -210,14 +207,12 @@ export async function updateDiplomaticEvent(
     throw new Error('Compromisso diplomático não encontrado');
   }
 
-  const updatedEvent: DiplomaticEvent = {
+  let updatedEvent: DiplomaticEvent = {
     ...current[index],
     ...input,
   };
-  current[index] = updatedEvent;
-  saveLocalDiplomaticEvents(current);
 
-  // 2. Se Supabase configurado, atualizar
+  // 2. Se Supabase configurado, atualizar primeiro (falha => erro visível)
   if (isSupabaseConfigured) {
     try {
       const patch: Record<string, unknown> = {};
@@ -241,16 +236,15 @@ export async function updateDiplomaticEvent(
         .select()
         .single();
 
-      if (error) {
-        console.warn('[Mosaico Angola] Falha ao atualizar compromisso diplomático no Supabase, mantido localmente:', error.message);
-      } else if (data) {
-        return rowToDiplomaticEvent(data);
-      }
+      if (error || !data) throw error;
+      updatedEvent = rowToDiplomaticEvent(data);
     } catch (err) {
-      console.warn('[Mosaico Angola] Exceção de rede ao atualizar compromisso diplomático no Supabase, mantido localmente:', err);
+      throw toSaveError('Não foi possível atualizar o compromisso diplomático', err);
     }
   }
 
+  current[index] = updatedEvent;
+  saveLocalDiplomaticEvents(current);
   return updatedEvent;
 }
 
@@ -268,26 +262,21 @@ export async function toggleDiplomaticEventPublish(id: string): Promise<Diplomat
 }
 
 export async function deleteDiplomaticEvent(id: string): Promise<void> {
-  markEventAsDeleted(id);
-
-  // 1. Remover localmente
-  const current = getLocalDiplomaticEvents();
-  const filtered = current.filter((e) => e.id !== id);
-  saveLocalDiplomaticEvents(filtered);
-
-  // 2. Remover do Supabase se configurado
+  // 1. Remover do Supabase primeiro: se falhar, nada é escondido localmente
   if (isSupabaseConfigured) {
     try {
       const { error } = await supabase
         .from('diplomatic_events')
         .delete()
         .eq('id', id);
-
-      if (error) {
-        console.warn('[Mosaico Angola] Falha ao apagar compromisso diplomático no Supabase:', error.message);
-      }
+      if (error) throw error;
     } catch (err) {
-      console.warn('[Mosaico Angola] Exceção de rede ao apagar compromisso diplomático no Supabase:', err);
+      throw toSaveError('Não foi possível eliminar o compromisso diplomático', err);
     }
   }
+
+  // 2. Remover localmente
+  markEventAsDeleted(id);
+  const current = getLocalDiplomaticEvents();
+  saveLocalDiplomaticEvents(current.filter((e) => e.id !== id));
 }

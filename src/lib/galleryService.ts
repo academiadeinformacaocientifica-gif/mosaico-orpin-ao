@@ -8,6 +8,7 @@ import { GalleryItem } from '../types';
 import { initialGalleryItems } from '../data/galleryData';
 import { uploadArticleImage } from './articleService';
 import { getStoredItem, setStoredItem } from './resilientStorage';
+import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_gallery_items_v1';
 const DELETED_GALLERY_KEY = 'mosaico_deleted_gallery_v1';
@@ -224,8 +225,9 @@ export async function createGalleryItem(input: GalleryInput): Promise<GalleryIte
         saveLocalGallery(updated);
         return item;
       }
+      throw toSaveError('Não foi possível gravar a imagem na galeria', error);
     } catch (e) {
-      console.warn('Fallback to local storage for gallery item:', e);
+      throw toSaveError('Não foi possível gravar a imagem na galeria', e);
     }
   }
 
@@ -287,8 +289,9 @@ export async function updateGalleryItem(id: string, input: GalleryInput): Promis
         saveLocalGallery(next);
         return updatedItem;
       }
+      throw toSaveError('Não foi possível atualizar a imagem da galeria', error);
     } catch (e) {
-      console.warn('Fallback to local storage for gallery update:', e);
+      throw toSaveError('Não foi possível atualizar a imagem da galeria', e);
     }
   }
 
@@ -311,25 +314,21 @@ export async function updateGalleryItem(id: string, input: GalleryInput): Promis
 }
 
 export async function deleteGalleryItem(id: string): Promise<void> {
-  // 1. Marca imediatamente como eliminado na blacklist do browser
-  markGalleryAsDeleted(id);
-
-  // 2. Remove imediatamente do armazenamento local
-  const current = getLocalGallery();
-  const next = current.filter((i) => i.id !== id);
-  saveLocalGallery(next);
-
-  // 3. Executa eliminação no Supabase se configurado
+  // 1. Elimina primeiro no Supabase: se falhar, nada é escondido localmente
   if (isSupabaseConfigured) {
     try {
       const { error } = await supabase.from('gallery_items').delete().eq('id', id);
-      if (error) {
-        console.warn('[Mosaico Angola] Aviso ao eliminar galeria no Supabase:', error.message || error);
-      }
+      if (error) throw error;
     } catch (e) {
-      console.warn('Error deleting gallery item on Supabase:', e);
+      throw toSaveError('Não foi possível eliminar a imagem da galeria', e);
     }
   }
+
+  // 2. Marca como eliminado e remove do armazenamento local
+  markGalleryAsDeleted(id);
+  const current = getLocalGallery();
+  const next = current.filter((i) => i.id !== id);
+  saveLocalGallery(next);
 }
 
 export async function createGalleryItems(inputs: GalleryInput[]): Promise<GalleryItem[]> {

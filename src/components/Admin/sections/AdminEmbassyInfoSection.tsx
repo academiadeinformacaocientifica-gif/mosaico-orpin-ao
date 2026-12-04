@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { EmbassyInfo } from '../../../types';
 import { updateEmbassyInfo, resetEmbassyInfoToDefaults } from '../../../lib/embassyService';
+import { errorMessage } from '../../../lib/saveError';
 
 interface AdminEmbassyInfoSectionProps {
   embassyInfo: EmbassyInfo;
@@ -62,7 +63,7 @@ export const AdminEmbassyInfoSection: React.FC<AdminEmbassyInfoSectionProps> = (
       onShowToast('Dados da Embaixada atualizados com sucesso!');
     } catch (err) {
       console.error(err);
-      onShowToast('Erro ao guardar os dados da embaixada.');
+      onShowToast(errorMessage(err, 'Erro ao guardar os dados da embaixada.'));
     } finally {
       setSaving(false);
     }
@@ -79,7 +80,7 @@ export const AdminEmbassyInfoSection: React.FC<AdminEmbassyInfoSectionProps> = (
       onShowToast('Dados restaurados para os valores padrão oficiais!');
     } catch (err) {
       console.error(err);
-      onShowToast('Erro ao restaurar dados predefinidos.');
+      onShowToast(errorMessage(err, 'Erro ao restaurar dados predefinidos.'));
     } finally {
       setResetting(false);
     }
