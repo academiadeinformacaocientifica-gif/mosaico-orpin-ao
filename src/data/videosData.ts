@@ -20,7 +20,7 @@ export const initialVideoItems: VideoItem[] = [
     views: '5.2mil visualizações',
     description: 'Transmissão oficial da prestigiada Gala Miss Angola-Espanha em Madrid, enaltecendo a elegância, o talento e a identidade cultural angolana na diáspora.',
     image: independencia50Img,
-    videoUrl: 'videos/GALA MISS ANGOLA-ESPANHA.mp4',
+    videoUrl: '/videos/gala-miss-angola-espanha.mp4',
     isPublished: true,
   },
   {

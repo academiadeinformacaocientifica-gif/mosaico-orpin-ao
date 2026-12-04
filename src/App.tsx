@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
   Routes,
   Route,
@@ -37,25 +37,42 @@ import { Header } from './components/Header';
 import { NewsTicker } from './components/NewsTicker';
 import { Footer } from './components/Footer';
 import { Toast } from './components/Toast';
-import { PrivacyModal } from './components/PrivacyModal';
-import { ArticlePage } from './components/Pages/ArticlePage';
-import { MagazineReaderModal } from './components/MagazineReaderModal';
 import { HomePage } from './components/Pages/HomePage';
-import { AboutPage } from './components/Pages/AboutPage';
-import { CategoryPage } from './components/Pages/CategoryPage';
-import { FeedPage } from './components/Pages/FeedPage';
-import { FavoritesPage } from './components/Pages/FavoritesPage';
-import { HistoryPage } from './components/Pages/HistoryPage';
-import { BlogPage } from './components/Pages/BlogPage';
-import { EditionsPage } from './components/Pages/EditionsPage';
-import { GalleryPage } from './components/Pages/GalleryPage';
-import { VideosPage } from './components/Pages/VideosPage';
-import { WondersPage } from './components/Pages/WondersPage';
-import { ConsularServicesPage } from './components/Pages/ConsularServicesPage';
-import { CulturalAgendaPage } from './components/Pages/CulturalAgendaPage';
-import { DiplomaticAgendaPage } from './components/Pages/DiplomaticAgendaPage';
 import { ArticleCard } from './components/ArticleCard';
-import { AdminGate } from './components/Admin/AdminGate';
+
+// Carregamento diferido: o código destas páginas (e do painel /admin) só é
+// descarregado quando o visitante as abre, o que reduz o ficheiro inicial.
+const PrivacyModal = lazy(() => import('./components/PrivacyModal').then((m) => ({ default: m.PrivacyModal })));
+const ArticlePage = lazy(() => import('./components/Pages/ArticlePage').then((m) => ({ default: m.ArticlePage })));
+const MagazineReaderModal = lazy(() => import('./components/MagazineReaderModal').then((m) => ({ default: m.MagazineReaderModal })));
+const AboutPage = lazy(() => import('./components/Pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const CategoryPage = lazy(() => import('./components/Pages/CategoryPage').then((m) => ({ default: m.CategoryPage })));
+const FeedPage = lazy(() => import('./components/Pages/FeedPage').then((m) => ({ default: m.FeedPage })));
+const FavoritesPage = lazy(() => import('./components/Pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage })));
+const HistoryPage = lazy(() => import('./components/Pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
+const BlogPage = lazy(() => import('./components/Pages/BlogPage').then((m) => ({ default: m.BlogPage })));
+const EditionsPage = lazy(() => import('./components/Pages/EditionsPage').then((m) => ({ default: m.EditionsPage })));
+const GalleryPage = lazy(() => import('./components/Pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
+const VideosPage = lazy(() => import('./components/Pages/VideosPage').then((m) => ({ default: m.VideosPage })));
+const WondersPage = lazy(() => import('./components/Pages/WondersPage').then((m) => ({ default: m.WondersPage })));
+const ConsularServicesPage = lazy(() => import('./components/Pages/ConsularServicesPage').then((m) => ({ default: m.ConsularServicesPage })));
+const CulturalAgendaPage = lazy(() => import('./components/Pages/CulturalAgendaPage').then((m) => ({ default: m.CulturalAgendaPage })));
+const DiplomaticAgendaPage = lazy(() => import('./components/Pages/DiplomaticAgendaPage').then((m) => ({ default: m.DiplomaticAgendaPage })));
+const AdminGate = lazy(() => import('./components/Admin/AdminGate').then((m) => ({ default: m.AdminGate })));
+
+/** Indicador mostrado enquanto o código de uma página é descarregado. */
+function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
+  return (
+    <div
+      className={`flex items-center justify-center ${fullScreen ? 'min-h-screen bg-[#f4f5f7]' : 'py-24'}`}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="w-8 h-8 border-3 border-gray-200 border-t-[#d9251d] rounded-full animate-spin" />
+      <span className="sr-only">A carregar…</span>
+    </div>
+  );
+}
 import { fetchArticles, addArticleComment, toggleArticleLike } from './lib/articleService';
 import { fetchGalleryItems, getLocalGallery } from './lib/galleryService';
 import { fetchVideoItems, getLocalVideos } from './lib/videoService';
@@ -610,6 +627,7 @@ export default function App() {
       <Route
         path="/admin"
         element={
+          <Suspense fallback={<PageLoader fullScreen />}>
           <AdminGate
             articles={articles}
             galleryItems={galleryItems}
@@ -634,6 +652,7 @@ export default function App() {
             onGoToSite={() => handleNavigate('home')}
             onShowToast={showToast}
           />
+          </Suspense>
         }
       />
 
@@ -775,7 +794,9 @@ function SiteLayout({
             context={context}
           />
         ) : (
-          <Outlet context={context} />
+          <Suspense fallback={<PageLoader />}>
+            <Outlet context={context} />
+          </Suspense>
         )}
       </main>
 
@@ -786,17 +807,19 @@ function SiteLayout({
         onOpenPrivacy={onOpenPrivacy}
       />
 
-      {selectedEdition && (
-        <MagazineReaderModal
-          edition={selectedEdition}
-          onClose={onCloseEdition}
-          onShowToast={onShowToast}
-        />
-      )}
+      <Suspense fallback={null}>
+        {selectedEdition && (
+          <MagazineReaderModal
+            edition={selectedEdition}
+            onClose={onCloseEdition}
+            onShowToast={onShowToast}
+          />
+        )}
 
-      {privacyModalOpen && (
-        <PrivacyModal onClose={onClosePrivacy} />
-      )}
+        {privacyModalOpen && (
+          <PrivacyModal onClose={onClosePrivacy} />
+        )}
+      </Suspense>
 
       <Toast message={toastMessage} onClose={onCloseToast} />
     </div>
