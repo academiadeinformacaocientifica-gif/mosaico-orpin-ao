@@ -37,6 +37,29 @@ function mapSupabaseUserToAdminUser(user: User): AdminUser {
   };
 }
 
+const NOT_AUTHORIZED_MESSAGE =
+  'Esta conta não tem permissão de acesso à área reservada. Peça a um administrador que a autorize (tabela admin_users no Supabase).';
+
+/**
+ * Confirma no servidor se o utilizador da sessão consta de public.admin_users.
+ * Devolve true/false, ou null se a verificação não estiver disponível
+ * (ex.: função is_admin() ainda não criada) — nesse caso não bloqueia o acesso,
+ * porque a base de dados continua a aplicar as políticas RLS.
+ */
+async function checkIsAdmin(): Promise<boolean | null> {
+  try {
+    const { data, error } = await supabase.rpc('is_admin');
+    if (error) {
+      console.warn('[Auth] Verificação is_admin() indisponível:', error.message);
+      return null;
+    }
+    return data === true;
+  } catch (err) {
+    console.warn('[Auth] Falha na verificação is_admin():', err);
+    return null;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,32 +70,54 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    let active = true;
+
+    // Só expõe o utilizador ao painel depois de confirmar que é administrador.
+    const verifyAndSetUser = async (sessionUser: User) => {
+      const isAdmin = await checkIsAdmin();
+      if (!active) return;
+      if (isAdmin === false) {
+        setUser(null);
+        await supabase.auth.signOut();
+        return;
+      }
+      setUser(mapSupabaseUserToAdminUser(sessionUser));
+    };
+
     // 1. Obter sessão ativa no Supabase Auth
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
-        setUser(mapSupabaseUserToAdminUser(session.user));
+        await verifyAndSetUser(session.user);
       } else {
         setUser(null);
       }
-      setLoading(false);
+      if (active) setLoading(false);
     }).catch((err) => {
       console.warn('[Auth] Erro ao recuperar sessão do Supabase:', err);
-      setLoading(false);
+      if (active) setLoading(false);
     });
 
-    // 2. Escutar mudanças em tempo real no estado de autenticação
+    // 2. Escutar mudanças em tempo real no estado de autenticação.
+    // As chamadas ao Supabase são adiadas com setTimeout: invocá-las
+    // directamente dentro deste callback pode bloquear o cliente supabase-js.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session: Session | null) => {
       if (session?.user) {
-        setUser(mapSupabaseUserToAdminUser(session.user));
+        const sessionUser = session.user;
+        setTimeout(() => {
+          void verifyAndSetUser(sessionUser).finally(() => {
+            if (active) setLoading(false);
+          });
+        }, 0);
       } else {
         setUser(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => {
+      active = false;
       subscription.unsubscribe();
     };
   }, []);
@@ -110,6 +155,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (data?.user) {
+        const isAdmin = await checkIsAdmin();
+        if (isAdmin === false) {
+          await supabase.auth.signOut();
+          setUser(null);
+          return { error: NOT_AUTHORIZED_MESSAGE };
+        }
         setUser(mapSupabaseUserToAdminUser(data.user));
       }
 

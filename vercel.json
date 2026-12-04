@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/noticia/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterest|SkypeUriPreview|redditbot|Embedly).*"
+        }
+      ],
+      "destination": "/api/noticia?id=:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

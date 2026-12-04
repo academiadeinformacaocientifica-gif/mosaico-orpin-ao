@@ -231,8 +231,60 @@ create table if not exists public.diplomatic_events (
 );
 
 -- ============================================================================
+-- 9-A. LISTA DE ADMINISTRADORES AUTORIZADOS
+-- ============================================================================
+-- Estar autenticado NÃO basta para editar conteúdos: o operador tem de constar
+-- desta tabela. Assim, mesmo que alguém crie uma conta pela API pública
+-- (auto-registo), não obtém qualquer permissão de escrita.
+--
+-- A tabela não tem políticas de escrita: só pode ser alterada aqui, no SQL
+-- Editor do Supabase (que corre com privilégios de administrador da base).
+create table if not exists public.admin_users (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  note       text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.admin_users enable row level security;
+
+drop policy if exists "Administradores veem o próprio registo" on public.admin_users;
+create policy "Administradores veem o próprio registo"
+  on public.admin_users for select
+  using (user_id = auth.uid());
+
+-- Devolve true apenas se o utilizador da sessão actual for administrador.
+-- security definer: consulta admin_users sem depender das políticas RLS.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admin_users where user_id = auth.uid());
+$$;
+
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- COMO AUTORIZAR UM OPERADOR (correr no SQL Editor depois de criar o utilizador
+-- em Authentication > Users). Substitua o e-mail:
+--
+--   insert into public.admin_users (user_id, note)
+--   select id, 'Redacção' from auth.users where email = 'redacao@mosaico.ao'
+--   on conflict (user_id) do nothing;
+--
+-- COMO RETIRAR O ACESSO:
+--
+--   delete from public.admin_users
+--   where user_id = (select id from auth.users where email = 'redacao@mosaico.ao');
+-- ---------------------------------------------------------------------------
+
+-- ============================================================================
 -- 10. POLÍTICAS DE SEGURANÇA E ACESSO RÍGIDAS (Row Level Security - RLS)
 -- ============================================================================
+-- Todas as políticas de escrita (e de leitura de rascunhos) exigem is_admin().
 
 -- Habilitar RLS em todas as tabelas
 alter table public.profiles enable row level security;
@@ -249,7 +301,7 @@ alter table public.diplomatic_events enable row level security;
 drop policy if exists "Perfis visíveis apenas por autenticados" on public.profiles;
 create policy "Perfis visíveis apenas por autenticados"
   on public.profiles for select
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 drop policy if exists "Utilizadores editam próprio perfil" on public.profiles;
 create policy "Utilizadores editam próprio perfil"
@@ -269,20 +321,20 @@ drop policy if exists "Remoção de notícias apenas por autenticados" on public
 
 create policy "Leitura de notícias publicadas ou por autenticados"
   on public.articles for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de notícias apenas por autenticados"
   on public.articles for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de notícias apenas por autenticados"
   on public.articles for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de notícias apenas por autenticados"
   on public.articles for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.3 GALLERY_ITEMS
 drop policy if exists "Leitura pública de galeria" on public.gallery_items;
@@ -296,20 +348,20 @@ drop policy if exists "Remoção de galeria apenas por autenticados" on public.g
 
 create policy "Leitura de galeria publicada ou por autenticados"
   on public.gallery_items for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de galeria apenas por autenticados"
   on public.gallery_items for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de galeria apenas por autenticados"
   on public.gallery_items for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de galeria apenas por autenticados"
   on public.gallery_items for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.4 VIDEO_ITEMS
 drop policy if exists "Leitura pública de vídeos" on public.video_items;
@@ -323,20 +375,20 @@ drop policy if exists "Remoção de vídeos apenas por autenticados" on public.v
 
 create policy "Leitura de vídeos publicados ou por autenticados"
   on public.video_items for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de vídeos apenas por autenticados"
   on public.video_items for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de vídeos apenas por autenticados"
   on public.video_items for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de vídeos apenas por autenticados"
   on public.video_items for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.5 MAGAZINE_EDITIONS
 drop policy if exists "Leitura pública de edições" on public.magazine_editions;
@@ -350,20 +402,20 @@ drop policy if exists "Remoção de edições apenas por autenticados" on public
 
 create policy "Leitura de edições publicadas ou por autenticados"
   on public.magazine_editions for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de edições apenas por autenticados"
   on public.magazine_editions for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de edições apenas por autenticados"
   on public.magazine_editions for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de edições apenas por autenticados"
   on public.magazine_editions for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.6 NATURAL_WONDERS
 drop policy if exists "Leitura pública de maravilhas" on public.natural_wonders;
@@ -377,20 +429,20 @@ drop policy if exists "Remoção de maravilhas apenas por autenticados" on publi
 
 create policy "Leitura de maravilhas publicadas ou por autenticados"
   on public.natural_wonders for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de maravilhas apenas por autenticados"
   on public.natural_wonders for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de maravilhas apenas por autenticados"
   on public.natural_wonders for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de maravilhas apenas por autenticados"
   on public.natural_wonders for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.7 CONSULAR_DOCUMENTS
 drop policy if exists "Leitura pública de documentos consulares" on public.consular_documents;
@@ -404,20 +456,20 @@ drop policy if exists "Remoção de docs consulares apenas por autenticados" on 
 
 create policy "Leitura de docs consulares publicados ou por autenticados"
   on public.consular_documents for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de docs consulares apenas por autenticados"
   on public.consular_documents for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de docs consulares apenas por autenticados"
   on public.consular_documents for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de docs consulares apenas por autenticados"
   on public.consular_documents for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.8 CULTURAL_EVENTS
 drop policy if exists "Leitura pública de eventos culturais" on public.cultural_events;
@@ -431,20 +483,20 @@ drop policy if exists "Remoção de eventos culturais apenas por autenticados" o
 
 create policy "Leitura de eventos culturais publicados ou por autenticados"
   on public.cultural_events for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de eventos culturais apenas por autenticados"
   on public.cultural_events for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de eventos culturais apenas por autenticados"
   on public.cultural_events for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de eventos culturais apenas por autenticados"
   on public.cultural_events for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- 10.9 DIPLOMATIC_EVENTS
 drop policy if exists "Leitura pública de agenda diplomática" on public.diplomatic_events;
@@ -458,20 +510,20 @@ drop policy if exists "Remoção de agenda diplomática apenas por autenticados"
 
 create policy "Leitura de agenda diplomática publicada ou por autenticados"
   on public.diplomatic_events for select
-  using (is_published = true or auth.role() = 'authenticated');
+  using (is_published = true or public.is_admin());
 
 create policy "Inserção de agenda diplomática apenas por autenticados"
   on public.diplomatic_events for insert
-  with check (auth.role() = 'authenticated');
+  with check (public.is_admin());
 
 create policy "Atualização de agenda diplomática apenas por autenticados"
   on public.diplomatic_events for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "Remoção de agenda diplomática apenas por autenticados"
   on public.diplomatic_events for delete
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 -- ============================================================================
 -- 11. STORAGE / BUCKET DE IMAGENS E MULTIMÉDIA COM RLS RESTRITO
@@ -495,13 +547,13 @@ create policy "Leitura pública de imagens"
 
 create policy "Envio de imagens apenas por autenticados"
   on storage.objects for insert
-  with check (bucket_id = 'article-images' and auth.role() = 'authenticated');
+  with check (bucket_id = 'article-images' and public.is_admin());
 
 create policy "Atualização de imagens apenas por autenticados"
   on storage.objects for update
-  using (bucket_id = 'article-images' and auth.role() = 'authenticated')
-  with check (bucket_id = 'article-images' and auth.role() = 'authenticated');
+  using (bucket_id = 'article-images' and public.is_admin())
+  with check (bucket_id = 'article-images' and public.is_admin());
 
 create policy "Remoção de imagens apenas por autenticados"
   on storage.objects for delete
-  using (bucket_id = 'article-images' and auth.role() = 'authenticated');
+  using (bucket_id = 'article-images' and public.is_admin());

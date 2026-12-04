@@ -9,7 +9,7 @@ export const DEFAULT_PORTAL_META = {
   title: 'MOSAICO ANGOLA - Revista Oficial da Embaixada de Angola em Espanha',
   description:
     'Revista oficial e portal informativo da Embaixada da República de Angola no Reino de Espanha e Principado de Andorra com notícias diplomáticas, consulares, culturais e turísticas.',
-  image: '/src/assets/images/icon_mosaico_square_1787501925065.jpg',
+  image: '/images/icon_mosaico_square_1787501925065.jpg',
   type: 'website',
 };
 
