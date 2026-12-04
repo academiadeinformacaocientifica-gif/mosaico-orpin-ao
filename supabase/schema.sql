@@ -72,6 +72,10 @@ create table if not exists public.articles (
 
 alter table public.articles add column if not exists is_published boolean not null default true;
 alter table public.articles add column if not exists source text;
+alter table public.articles add column if not exists likes integer not null default 0;
+alter table public.articles add column if not exists comments_count integer not null default 0;
+alter table public.articles add column if not exists comments jsonb not null default '[]'::jsonb;
+alter table public.articles add column if not exists created_at timestamptz not null default now();
 create index if not exists articles_iso_date_idx on public.articles (iso_date desc);
 create index if not exists articles_category_id_idx on public.articles (category_id);
 
@@ -229,6 +233,33 @@ create table if not exists public.diplomatic_events (
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now()
 );
+
+-- ============================================================================
+-- 9-0. LIMPEZA DE POLÍTICAS RLS ANTIGAS
+-- ============================================================================
+-- As políticas RLS somam-se (basta UMA permitir para o acesso ser concedido).
+-- Uma política antiga com outro nome — por exemplo de uma versão anterior do
+-- portal — poderia continuar a autorizar escritas anónimas e anular as regras
+-- deste script. Por isso, todas as políticas das tabelas do portal são
+-- removidas aqui e recriadas abaixo, de forma idêntica em cada execução.
+-- (Não toca em storage.objects, que pode ter políticas de outros buckets.)
+do $$
+declare
+  r record;
+begin
+  for r in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in (
+        'profiles', 'articles', 'gallery_items', 'video_items', 'magazine_editions',
+        'natural_wonders', 'consular_documents', 'cultural_events', 'diplomatic_events',
+        'embassy_info', 'article_comments', 'mosaico_admins'
+      )
+  loop
+    execute format('drop policy if exists %I on %I.%I', r.policyname, r.schemaname, r.tablename);
+  end loop;
+end $$;
 
 -- ============================================================================
 -- 9-A. LISTA DE ADMINISTRADORES AUTORIZADOS
@@ -777,6 +808,35 @@ create table if not exists public.embassy_info (
   updated_at            timestamptz not null default now()
 );
 
+-- Se a tabela já existia com outra estrutura (versões anteriores do portal),
+-- acrescenta as colunas que faltam sem tocar nas existentes nem nos dados.
+alter table public.embassy_info add column if not exists name                 text;
+alter table public.embassy_info add column if not exists jurisdiction         text;
+alter table public.embassy_info add column if not exists chancery_title       text;
+alter table public.embassy_info add column if not exists chancery_subtitle    text;
+alter table public.embassy_info add column if not exists address_street       text;
+alter table public.embassy_info add column if not exists address_details      text;
+alter table public.embassy_info add column if not exists postal_code          text;
+alter table public.embassy_info add column if not exists city                 text;
+alter table public.embassy_info add column if not exists country              text;
+alter table public.embassy_info add column if not exists phone_primary        text;
+alter table public.embassy_info add column if not exists phone_secondary      text;
+alter table public.embassy_info add column if not exists fax                  text;
+alter table public.embassy_info add column if not exists email_general        text;
+alter table public.embassy_info add column if not exists email_ambassador     text;
+alter table public.embassy_info add column if not exists email_consular       text;
+alter table public.embassy_info add column if not exists email_commercial     text;
+alter table public.embassy_info add column if not exists office_hours         text;
+alter table public.embassy_info add column if not exists consular_hours       text;
+alter table public.embassy_info add column if not exists website              text;
+alter table public.embassy_info add column if not exists institutional_portal text;
+alter table public.embassy_info add column if not exists google_maps_url      text;
+alter table public.embassy_info add column if not exists social_facebook      text;
+alter table public.embassy_info add column if not exists social_instagram     text;
+alter table public.embassy_info add column if not exists social_youtube       text;
+alter table public.embassy_info add column if not exists social_x             text;
+alter table public.embassy_info add column if not exists updated_at           timestamptz default now();
+
 alter table public.embassy_info enable row level security;
 
 drop policy if exists "Leitura pública dos dados da embaixada" on public.embassy_info;
@@ -802,6 +862,11 @@ create policy "Remoção de dados da embaixada por administradores"
   using (public.mosaico_is_admin());
 
 -- Registo inicial com os dados oficiais por defeito (não altera se já existir).
+-- Fica num bloco protegido: se a tabela antiga tiver uma estrutura
+-- incompatível (ex.: id noutro formato), o resto do script continua e é
+-- apenas mostrado um aviso.
+do $$
+begin
 insert into public.embassy_info (
   id, name, jurisdiction, chancery_title, chancery_subtitle, address_street, address_details,
   postal_code, city, country, phone_primary, phone_secondary, fax, email_general,
@@ -828,3 +893,6 @@ insert into public.embassy_info (
   'https://maps.google.com/?q=Calle+de+Lagasca+88+Madrid+Spain'
 )
 on conflict (id) do nothing;
+exception when others then
+  raise notice 'embassy_info: registo inicial não inserido (%). Os dados podem ser gravados pelo painel.', sqlerrm;
+end $$;
