@@ -38,24 +38,24 @@ function mapSupabaseUserToAdminUser(user: User): AdminUser {
 }
 
 const NOT_AUTHORIZED_MESSAGE =
-  'Esta conta não tem permissão de acesso à área reservada. Peça a um administrador que a autorize (tabela admin_users no Supabase).';
+  'Esta conta não tem permissão de acesso à área reservada. Peça a um administrador que a autorize (tabela mosaico_admins no Supabase).';
 
 /**
- * Confirma no servidor se o utilizador da sessão consta de public.admin_users.
+ * Confirma no servidor se o utilizador da sessão consta de public.mosaico_admins.
  * Devolve true/false, ou null se a verificação não estiver disponível
- * (ex.: função is_admin() ainda não criada) — nesse caso não bloqueia o acesso,
+ * (ex.: função mosaico_is_admin() ainda não criada) — nesse caso não bloqueia o acesso,
  * porque a base de dados continua a aplicar as políticas RLS.
  */
 async function checkIsAdmin(): Promise<boolean | null> {
   try {
-    const { data, error } = await supabase.rpc('is_admin');
+    const { data, error } = await supabase.rpc('mosaico_is_admin');
     if (error) {
-      console.warn('[Auth] Verificação is_admin() indisponível:', error.message);
+      console.warn('[Auth] Verificação mosaico_is_admin() indisponível:', error.message);
       return null;
     }
     return data === true;
   } catch (err) {
-    console.warn('[Auth] Falha na verificação is_admin():', err);
+    console.warn('[Auth] Falha na verificação mosaico_is_admin():', err);
     return null;
   }
 }

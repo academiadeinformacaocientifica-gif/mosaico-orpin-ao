@@ -18,7 +18,7 @@ A segurança foi blindada com **Row Level Security (RLS)** e o acesso é **exclu
 > - O bucket de armazenamento `article-images` para upload de multimédia.
 > - **Políticas RLS Estritas:**
 >   - Leitura pública apenas de conteúdos aprovados e publicados (`is_published = true`).
->   - Inserção, edição e eliminação (`INSERT`, `UPDATE`, `DELETE`) **reservadas a administradores autorizados**: o utilizador tem de estar autenticado **e** constar da tabela `public.admin_users` (verificado pela função `public.is_admin()`).
+>   - Inserção, edição e eliminação (`INSERT`, `UPDATE`, `DELETE`) **reservadas a administradores autorizados**: o utilizador tem de estar autenticado **e** constar da tabela `public.mosaico_admins` (verificado pela função `public.mosaico_is_admin()`).
 >   - Estar autenticado não basta: uma conta criada pela API pública (auto-registo) não obtém qualquer permissão de escrita.
 >
 > **Atualização de uma base de dados existente:** o script pode ser corrido de novo sem perder dados. Depois de o correr, **autorize imediatamente os operadores** (passo 3.6), caso contrário o painel deixa de aceitar alterações.
@@ -62,7 +62,7 @@ O acesso ao painel de administração é rigorosamente restrito:
 5. Agora aceda ao portal Mosaico em `/admin`, insira o e-mail e palavra-passe criados no Supabase e clique em **Iniciar Sessão**.
 6. **Autorize o operador** no **SQL Editor** (substitua o e-mail):
    ```sql
-   insert into public.admin_users (user_id, note)
+   insert into public.mosaico_admins (user_id, note)
    select id, 'Redacção' from auth.users where email = 'redacao@mosaico.ao'
    on conflict (user_id) do nothing;
    ```
@@ -70,14 +70,14 @@ O acesso ao painel de administração é rigorosamente restrito:
 
    Para retirar o acesso:
    ```sql
-   delete from public.admin_users
+   delete from public.mosaico_admins
    where user_id = (select id from auth.users where email = 'redacao@mosaico.ao');
    ```
 
    Para ver quem está autorizado:
    ```sql
    select u.email, a.note, a.created_at
-   from public.admin_users a join auth.users u on u.id = a.user_id;
+   from public.mosaico_admins a join auth.users u on u.id = a.user_id;
    ```
 
 ---
