@@ -507,7 +507,7 @@ export const AdminEmbassyInfoSection: React.FC<AdminEmbassyInfoSectionProps> = (
                     value={formData.socialFacebook || ''}
                     onChange={(e) => handleChange('socialFacebook', e.target.value)}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#d9251d] focus:border-transparent"
-                    placeholder="https://www.facebook.com/..."
+                    placeholder="https://www.facebook.com/EmbajadaAngolaESAD"
                   />
                 </div>
 
@@ -520,7 +520,7 @@ export const AdminEmbassyInfoSection: React.FC<AdminEmbassyInfoSectionProps> = (
                     value={formData.socialInstagram || ''}
                     onChange={(e) => handleChange('socialInstagram', e.target.value)}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#d9251d] focus:border-transparent"
-                    placeholder="https://www.instagram.com/..."
+                    placeholder="https://www.instagram.com/embajadaangolaesad"
                   />
                 </div>
 
@@ -533,7 +533,7 @@ export const AdminEmbassyInfoSection: React.FC<AdminEmbassyInfoSectionProps> = (
                     value={formData.socialYoutube || ''}
                     onChange={(e) => handleChange('socialYoutube', e.target.value)}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#d9251d] focus:border-transparent"
-                    placeholder="https://www.youtube.com/@..."
+                    placeholder="https://youtube.com/@embajadadeangolaesad"
                   />
                 </div>
 
@@ -546,7 +546,7 @@ export const AdminEmbassyInfoSection: React.FC<AdminEmbassyInfoSectionProps> = (
                     value={formData.socialX || ''}
                     onChange={(e) => handleChange('socialX', e.target.value)}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#d9251d] focus:border-transparent"
-                    placeholder="https://x.com/..."
+                    placeholder="https://x.com/embaangolaesad"
                   />
                 </div>
               </div>

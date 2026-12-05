@@ -28,9 +28,32 @@ export const DEFAULT_EMBASSY_INFO: EmbassyInfo = {
   website: 'https://www.mirex.gov.ao',
   institutionalPortal: 'https://www.governo.gov.ao',
   googleMapsUrl: 'https://maps.google.com/?q=Calle+de+Lagasca+88+Madrid+Spain',
-  socialFacebook: 'https://www.facebook.com',
-  socialInstagram: 'https://www.instagram.com',
-  socialYoutube: 'https://www.youtube.com',
-  socialX: 'https://x.com',
+  socialFacebook: 'https://www.facebook.com/EmbajadaAngolaESAD',
+  socialInstagram: 'https://www.instagram.com/embajadaangolaesad?knvt=MXZyNnkxYjU5ZGg3cQ%3D%3D&utm_source=qr',
+  socialYoutube: 'https://youtube.com/@embajadadeangolaesad?si=Yq2aHfJ5lQ2nBoSh',
+  socialX: 'https://x.com/embaangolaesad?s=11',
   updatedAt: new Date().toISOString(),
 };
+
+const GENERIC_SOCIAL_ROOTS = new Set([
+  'https://www.facebook.com',
+  'https://facebook.com',
+  'http://www.facebook.com',
+  'http://facebook.com',
+  'https://www.instagram.com',
+  'https://instagram.com',
+  'https://www.youtube.com',
+  'https://youtube.com',
+  'https://x.com',
+  'https://www.x.com',
+  'https://twitter.com',
+  'https://www.twitter.com',
+]);
+
+export function resolveOfficialSocialUrl(value: string | null | undefined, fallback: string): string {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return fallback;
+  const normalized = trimmed.replace(/\/+$/, '').toLowerCase();
+  if (GENERIC_SOCIAL_ROOTS.has(normalized)) return fallback;
+  return trimmed;
+}

@@ -12,6 +12,10 @@
   .font-editorial {
     font-family: 'Playfair Display', Georgia, serif;
   }
+
+  .font-display-condensed {
+    font-family: 'Barlow Condensed', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
 }
 
 /* Custom scrollbar */

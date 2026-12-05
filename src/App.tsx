@@ -34,7 +34,6 @@ import { angolaNaturalWonders, NaturalWonder } from './data/wondersData';
 import { consularDocuments } from './data/consularServices';
 import { upcomingEvents } from './data/events';
 import { Header } from './components/Header';
-import { NewsTicker } from './components/NewsTicker';
 import { Footer } from './components/Footer';
 import { Toast } from './components/Toast';
 import { HomePage } from './components/Pages/HomePage';
@@ -765,8 +764,19 @@ function SiteLayout({
   const isArticleRoute = location.pathname.toLowerCase().startsWith('/noticia/');
   const showSearchOverlay = !isArticleRoute && searchQuery.trim().length > 0;
 
+  const isHomeFullBleed = activePage === 'home' && !showSearchOverlay;
+
+  const handleOpenLatestEdition = () => {
+    const firstEdition = context.publicMagazineEditions[0];
+    if (firstEdition) {
+      context.setSelectedEdition(firstEdition);
+    } else {
+      onNavigate('edicoes');
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f5f7] text-[#333]">
+    <div className="min-h-screen flex flex-col bg-white text-[#333]">
       <Header
         currentPage={activePage}
         onNavigate={onNavigate}
@@ -777,15 +787,10 @@ function SiteLayout({
           const found = articles.find((a) => a.id === id);
           if (found) onOpenArticle(found);
         }}
+        onOpenLatestEdition={handleOpenLatestEdition}
       />
 
-      {/* SCROLLER COM TÍTULOS DAS NOTÍCIAS EM DESTAQUE DOS SLIDES */}
-      <NewsTicker
-        articles={context.carouselArticles}
-        onOpenArticle={onOpenArticle}
-      />
-
-      <main className="max-w-[1240px] w-full mx-auto px-4 sm:px-6 flex-1">
+      <main className={isHomeFullBleed ? 'w-full flex-1' : 'max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 flex-1'}>
         {showSearchOverlay ? (
           <SearchResultsBlock
             searchQuery={searchQuery}

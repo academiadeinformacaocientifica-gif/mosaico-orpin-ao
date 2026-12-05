@@ -5,7 +5,7 @@
 
 import { supabase, isSupabaseConfigured } from './supabase';
 import { EmbassyInfo } from '../types';
-import { DEFAULT_EMBASSY_INFO } from '../data/embassyData';
+import { DEFAULT_EMBASSY_INFO, resolveOfficialSocialUrl } from '../data/embassyData';
 import { getStoredItem, setStoredItem } from './resilientStorage';
 import { toSaveError } from './saveError';
 
@@ -65,10 +65,10 @@ function rowToEmbassyInfo(row: EmbassyInfoRow): EmbassyInfo {
     website: row.website || DEFAULT_EMBASSY_INFO.website,
     institutionalPortal: row.institutional_portal || DEFAULT_EMBASSY_INFO.institutionalPortal,
     googleMapsUrl: row.google_maps_url || DEFAULT_EMBASSY_INFO.googleMapsUrl,
-    socialFacebook: row.social_facebook ?? DEFAULT_EMBASSY_INFO.socialFacebook,
-    socialInstagram: row.social_instagram ?? DEFAULT_EMBASSY_INFO.socialInstagram,
-    socialYoutube: row.social_youtube ?? DEFAULT_EMBASSY_INFO.socialYoutube,
-    socialX: row.social_x ?? DEFAULT_EMBASSY_INFO.socialX,
+    socialFacebook: resolveOfficialSocialUrl(row.social_facebook, DEFAULT_EMBASSY_INFO.socialFacebook!),
+    socialInstagram: resolveOfficialSocialUrl(row.social_instagram, DEFAULT_EMBASSY_INFO.socialInstagram!),
+    socialYoutube: resolveOfficialSocialUrl(row.social_youtube, DEFAULT_EMBASSY_INFO.socialYoutube!),
+    socialX: resolveOfficialSocialUrl(row.social_x, DEFAULT_EMBASSY_INFO.socialX!),
     updatedAt: row.updated_at,
   };
 }
@@ -111,7 +111,14 @@ function embassyInfoToRow(info: EmbassyInfo) {
 export function getLocalEmbassyInfo(): EmbassyInfo {
   const stored = getStoredItem<EmbassyInfo | null>(LOCAL_STORAGE_KEY, null);
   if (stored && typeof stored === 'object' && stored.name) {
-    return { ...DEFAULT_EMBASSY_INFO, ...stored };
+    return {
+      ...DEFAULT_EMBASSY_INFO,
+      ...stored,
+      socialFacebook: resolveOfficialSocialUrl(stored.socialFacebook, DEFAULT_EMBASSY_INFO.socialFacebook!),
+      socialInstagram: resolveOfficialSocialUrl(stored.socialInstagram, DEFAULT_EMBASSY_INFO.socialInstagram!),
+      socialYoutube: resolveOfficialSocialUrl(stored.socialYoutube, DEFAULT_EMBASSY_INFO.socialYoutube!),
+      socialX: resolveOfficialSocialUrl(stored.socialX, DEFAULT_EMBASSY_INFO.socialX!),
+    };
   }
   return { ...DEFAULT_EMBASSY_INFO };
 }
