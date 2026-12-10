@@ -107,7 +107,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                     }`}
                   >
                     <ThumbsUp className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
-                    <span>{slide.likes + (isLiked ? 1 : 0)}</span>
+                    <span>{slide.likes}</span>
                   </button>
 
                   <button

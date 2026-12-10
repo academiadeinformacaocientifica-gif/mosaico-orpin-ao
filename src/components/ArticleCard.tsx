@@ -75,7 +75,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               title="Gostar"
             >
               <ThumbsUp className={`w-3.5 h-3.5 ${isLiked ? 'fill-current' : ''}`} />
-              <span className="like-count text-xs">{article.likes + (isLiked ? 1 : 0)}</span>
+              <span className="like-count text-xs">{article.likes}</span>
             </button>
 
             <button

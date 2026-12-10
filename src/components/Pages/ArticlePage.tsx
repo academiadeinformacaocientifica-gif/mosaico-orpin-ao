@@ -435,7 +435,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               }`}
             >
               <ThumbsUp className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
-              <span>{article.likes + (isLiked ? 1 : 0)} {article.likes + (isLiked ? 1 : 0) === 1 ? 'Gosto' : 'Gostos'}</span>
+              <span>{article.likes} {article.likes === 1 ? 'Gosto' : 'Gostos'}</span>
             </button>
 
             <button

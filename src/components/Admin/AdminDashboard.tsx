@@ -95,10 +95,17 @@ import { AdminDiplomaticAgendaSection } from './sections/AdminDiplomaticAgendaSe
 import { AdminEmbassyInfoSection } from './sections/AdminEmbassyInfoSection';
 import { AdminCommentsSection } from './sections/AdminCommentsSection';
 import { countPendingComments } from '../../lib/commentService';
+import { AdminMessagesSection } from './sections/AdminMessagesSection';
+import { AdminSubscribersSection } from './sections/AdminSubscribersSection';
+import { countNewContactMessages } from '../../lib/contactService';
+import { countActiveSubscribers } from '../../lib/newsletterService';
+import { Inbox as InboxIcon, Users as UsersIcon } from 'lucide-react';
 import { errorMessage } from '../../lib/saveError';
 
 type AdminTab =
   | 'comentarios'
+  | 'mensagens'
+  | 'subscritores'
   | 'noticias'
   | 'blog'
   | 'documentos'
@@ -165,6 +172,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Comentários à espera de moderação (contador no separador)
   const [pendingComments, setPendingComments] = useState(0);
+  const [newMessages, setNewMessages] = useState(0);
+  const [activeSubscribers, setActiveSubscribers] = useState(0);
+  const refreshInboxCounts = useCallback(() => {
+    void countNewContactMessages().then(setNewMessages);
+    void countActiveSubscribers().then(setActiveSubscribers);
+  }, []);
+  useEffect(() => {
+    refreshInboxCounts();
+  }, [refreshInboxCounts]);
   const refreshPendingComments = useCallback(() => {
     void countPendingComments().then(setPendingComments);
   }, []);
@@ -1239,10 +1255,60 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </span>
             )}
           </button>
+          <button
+            onClick={() => {
+              setActiveTab('mensagens');
+              setSearchQuery('');
+              refreshInboxCounts();
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === 'mensagens'
+                ? 'bg-[#d9251d] text-white shadow-xs'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            }`}
+          >
+            <InboxIcon className="w-4 h-4" />
+            <span>Mensagens</span>
+            {newMessages > 0 && (
+              <span
+                title={`${newMessages} por ler`}
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeTab === 'mensagens' ? 'bg-white/20 text-white' : 'bg-amber-500 text-white'
+                }`}
+              >
+                {newMessages}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('subscritores');
+              setSearchQuery('');
+              refreshInboxCounts();
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === 'subscritores'
+                ? 'bg-[#d9251d] text-white shadow-xs'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            }`}
+          >
+            <UsersIcon className="w-4 h-4" />
+            <span>Subscritores</span>
+            {activeSubscribers > 0 && (
+              <span
+                title={`${activeSubscribers} ativos`}
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeTab === 'subscritores' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'
+                }`}
+              >
+                {activeSubscribers}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* SEARCH AND STATUS FILTER BAR */}
-        {activeTab !== 'dados-embaixada' && activeTab !== 'comentarios' && (
+        {activeTab !== 'dados-embaixada' && activeTab !== 'comentarios' && activeTab !== 'mensagens' && activeTab !== 'subscritores' && (
           <div className="bg-white p-3.5 rounded-xl border border-gray-200/80 shadow-xs mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -2409,6 +2475,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onArticlesChanged();
             }}
           />
+        )}
+
+        {/* TAB 11: MENSAGENS DO FORMULÁRIO DE CONTACTO */}
+        {activeTab === 'mensagens' && (
+          <AdminMessagesSection onShowToast={onShowToast} onChanged={refreshInboxCounts} />
+        )}
+
+        {/* TAB 12: SUBSCRITORES DO BOLETIM */}
+        {activeTab === 'subscritores' && (
+          <AdminSubscribersSection onShowToast={onShowToast} onChanged={refreshInboxCounts} />
         )}
           </div>
         </div>

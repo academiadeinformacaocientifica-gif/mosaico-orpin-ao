@@ -254,7 +254,8 @@ begin
       and tablename in (
         'profiles', 'articles', 'gallery_items', 'video_items', 'magazine_editions',
         'natural_wonders', 'consular_documents', 'cultural_events', 'diplomatic_events',
-        'embassy_info', 'article_comments', 'mosaico_admins'
+        'embassy_info', 'article_comments', 'mosaico_admins',
+        'contact_messages', 'newsletter_subscribers'
       )
   loop
     execute format('drop policy if exists %I on %I.%I', r.policyname, r.schemaname, r.tablename);
@@ -896,3 +897,157 @@ on conflict (id) do nothing;
 exception when others then
   raise notice 'embassy_info: registo inicial não inserido (%). Os dados podem ser gravados pelo painel.', sqlerrm;
 end $$;
+
+
+-- ============================================================================
+-- 15. MENSAGENS DO FORMULÁRIO DE CONTACTO (página "Sobre a Embaixada")
+-- ============================================================================
+-- Os visitantes só podem ENVIAR mensagens (não leem as de ninguém).
+-- Apenas administradores (mosaico_is_admin) as leem, tratam e eliminam.
+
+create table if not exists public.contact_messages (
+  id            uuid primary key default gen_random_uuid(),
+  name          text not null check (char_length(name) between 2 and 100),
+  email         text not null check (
+                  char_length(email) <= 254
+                  and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+                ),
+  subject       text not null default 'Geral'
+                check (subject in ('Geral', 'Consular', 'Economico', 'Cultural', 'Imprensa')),
+  message       text not null check (char_length(message) between 10 and 2000),
+  status        text not null default 'novo'
+                check (status in ('novo', 'lido', 'respondido', 'arquivado')),
+  created_at    timestamptz not null default now(),
+  handled_at    timestamptz,
+  handled_by    uuid references auth.users(id) on delete set null
+);
+
+create index if not exists contact_messages_status_idx
+  on public.contact_messages (status, created_at desc);
+
+alter table public.contact_messages enable row level security;
+
+create policy "Envio de mensagens de contacto por visitantes"
+  on public.contact_messages for insert
+  with check (status = 'novo' and handled_at is null and handled_by is null);
+
+create policy "Leitura de mensagens de contacto por administradores"
+  on public.contact_messages for select
+  using (public.mosaico_is_admin());
+
+create policy "Tratamento de mensagens de contacto por administradores"
+  on public.contact_messages for update
+  using (public.mosaico_is_admin())
+  with check (public.mosaico_is_admin());
+
+create policy "Remoção de mensagens de contacto por administradores"
+  on public.contact_messages for delete
+  using (public.mosaico_is_admin());
+
+-- 15.1 Protecção no servidor: normaliza os dados e trava envios em massa.
+create or replace function public.mosaico_contact_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.mosaico_is_admin() then
+    new.status := 'novo';
+    new.handled_at := null;
+    new.handled_by := null;
+  end if;
+  new.created_at := now();
+  new.name := trim(new.name);
+  new.email := lower(trim(new.email));
+  new.message := trim(new.message);
+
+  -- Limite global anti-spam: no máximo 10 mensagens por minuto no portal.
+  if (select count(*) from public.contact_messages
+      where created_at > now() - interval '1 minute') >= 10 then
+    raise exception 'Demasiadas mensagens num curto espaço de tempo. Tente daqui a um minuto.'
+      using errcode = 'P0001';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists contact_messages_before_insert on public.contact_messages;
+create trigger contact_messages_before_insert
+  before insert on public.contact_messages
+  for each row execute procedure public.mosaico_contact_before_insert();
+
+
+-- ============================================================================
+-- 16. SUBSCRITORES DO BOLETIM INFORMATIVO (rodapé)
+-- ============================================================================
+-- Os visitantes NÃO acedem à tabela: subscrevem através da função
+-- mosaico_subscribe_newsletter, que valida o e-mail, regista o consentimento
+-- e não revela se o endereço já estava na lista.
+-- Apenas administradores leem, cancelam, exportam ou eliminam subscritores.
+
+create table if not exists public.newsletter_subscribers (
+  id            uuid primary key default gen_random_uuid(),
+  email         text not null unique check (
+                  char_length(email) <= 254
+                  and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+                ),
+  status        text not null default 'ativo'
+                check (status in ('ativo', 'cancelado')),
+  consent_at    timestamptz not null default now(),
+  source        text not null default 'rodape',
+  created_at    timestamptz not null default now(),
+  cancelled_at  timestamptz
+);
+
+create index if not exists newsletter_subscribers_status_idx
+  on public.newsletter_subscribers (status, created_at desc);
+
+alter table public.newsletter_subscribers enable row level security;
+
+create policy "Leitura de subscritores por administradores"
+  on public.newsletter_subscribers for select
+  using (public.mosaico_is_admin());
+
+create policy "Gestão de subscritores por administradores"
+  on public.newsletter_subscribers for update
+  using (public.mosaico_is_admin())
+  with check (public.mosaico_is_admin());
+
+create policy "Remoção de subscritores por administradores"
+  on public.newsletter_subscribers for delete
+  using (public.mosaico_is_admin());
+
+-- 16.1 Subscrição pública (com consentimento explícito no formulário).
+create or replace function public.mosaico_subscribe_newsletter(p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  clean text := lower(trim(coalesce(p_email, '')));
+begin
+  if char_length(clean) > 254 or clean !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Endereço de e-mail inválido.' using errcode = '22023';
+  end if;
+
+  -- Limite global anti-spam: no máximo 20 subscrições por minuto no portal.
+  if (select count(*) from public.newsletter_subscribers
+      where consent_at > now() - interval '1 minute') >= 20 then
+    raise exception 'Demasiadas subscrições num curto espaço de tempo. Tente daqui a um minuto.'
+      using errcode = 'P0001';
+  end if;
+
+  insert into public.newsletter_subscribers (email, status, consent_at, source)
+  values (clean, 'ativo', now(), 'rodape')
+  on conflict (email) do update
+    set status = 'ativo',
+        consent_at = now(),
+        cancelled_at = null;
+end;
+$$;
+
+revoke all on function public.mosaico_subscribe_newsletter(text) from public;
+grant execute on function public.mosaico_subscribe_newsletter(text) to anon, authenticated;

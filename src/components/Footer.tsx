@@ -20,6 +20,8 @@ import { DEFAULT_EMBASSY_INFO, resolveOfficialSocialUrl } from '../data/embassyD
 import { MosaicoLogo } from './MosaicoLogo';
 import { sanitizeEmail, isValidEmail, isSafeUrl } from '../lib/sanitizer';
 import { consumeRateLimit, checkCooldown } from '../lib/rateLimiter';
+import { newsletterIsAvailable, subscribeNewsletter } from '../lib/newsletterService';
+import { SaveError } from '../lib/saveError';
 
 /** Ligações do rodapé, pela mesma ordem e com os mesmos nomes do menu principal. */
 const FOOTER_LINKS: { id: NavPage; label: string }[] = [
@@ -54,10 +56,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onShowToast, embassy
   const [email, setEmail] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email || subscribing) return;
     if (!agreed) {
       onShowToast('Por favor, confirme que concorda em receber atualizações diplomáticas.');
       return;
@@ -81,9 +84,21 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onShowToast, embassy
       return;
     }
 
-    setSubscribed(true);
-    onShowToast('Subscrição efectuada com sucesso no Boletim Mosaico Angola!');
-    setEmail('');
+    setSubscribing(true);
+    try {
+      await subscribeNewsletter(cleanEmail);
+      // Só depois de o e-mail ficar gravado é que se confirma a subscrição.
+      setSubscribed(true);
+      onShowToast('Subscrição efectuada com sucesso no Boletim Mosaico Angola!');
+      setEmail('');
+      setAgreed(false);
+    } catch (err) {
+      onShowToast(
+        err instanceof SaveError ? err.message : 'Não foi possível concluir a subscrição. Tente novamente mais tarde.'
+      );
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   return (
@@ -167,6 +182,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onShowToast, embassy
               Receba comunicações oficiais, novidades consulares, oportunidades de investimento e agenda cultural diretamente no seu e-mail.
             </p>
 
+            {!newsletterIsAvailable ? (
+              <p className="text-xs text-white/90 bg-black/20 p-3 rounded-md border border-white/20">
+                A subscrição está temporariamente indisponível. Para receber o boletim, escreva para{' '}
+                <a href={`mailto:${info.emailGeneral}`} className="font-semibold underline break-all">
+                  {info.emailGeneral}
+                </a>
+                .
+              </p>
+            ) : (
             <form onSubmit={handleSubscribe} className="flex flex-col gap-2.5">
               <div className="flex gap-2">
                 <input
@@ -180,10 +204,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onShowToast, embassy
                 />
                 <button
                   type="submit"
-                  className="bg-black/30 hover:bg-black/50 text-white border border-white/20 px-4 py-2.5 rounded-md font-semibold text-xs transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs"
+                  disabled={subscribing}
+                  className="disabled:opacity-60 disabled:cursor-wait bg-black/30 hover:bg-black/50 text-white border border-white/20 px-4 py-2.5 rounded-md font-semibold text-xs transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Aderir</span>
+                  <span>{subscribing ? 'A enviar…' : 'Aderir'}</span>
                 </button>
               </div>
 
@@ -208,6 +233,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onShowToast, embassy
                 </div>
               )}
             </form>
+            )}
 
             {/* SOCIAL MEDIA LINKS */}
             <div className="mt-5 pt-4 border-t border-white/20">

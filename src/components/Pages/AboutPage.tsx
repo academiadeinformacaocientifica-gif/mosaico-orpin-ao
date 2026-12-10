@@ -11,13 +11,21 @@ import {
   Globe, 
   Landmark, 
   Users, 
-  CheckCircle2 
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 import { EmbassyInfo } from '../../types';
 import { DEFAULT_EMBASSY_INFO } from '../../data/embassyData';
 import { sanitizeText, sanitizeEmail, isValidEmail } from '../../lib/sanitizer';
 import { consumeRateLimit, checkCooldown } from '../../lib/rateLimiter';
 import { PageHero, PageContainer, HeroStat } from '../ui/PageLayout';
+import {
+  contactIsAvailable,
+  submitContactMessage,
+  CONTACT_SUBJECT_LABELS,
+  ContactSubject,
+} from '../../lib/contactService';
+import { SaveError } from '../../lib/saveError';
 
 interface AboutPageProps {
   onShowToast: (msg: string) => void;
@@ -28,12 +36,15 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
   const info = embassyInfo || DEFAULT_EMBASSY_INFO;
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
-  const [contactSubject, setContactSubject] = useState('Geral');
+  const [contactSubject, setContactSubject] = useState<ContactSubject>('Geral');
   const [contactMessage, setContactMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
 
     const cd = checkCooldown('contact_form', 5);
     if (!cd.allowed) {
@@ -66,11 +77,30 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
       return;
     }
 
-    setSubmitted(true);
-    onShowToast('A sua mensagem foi enviada com sucesso à Chancelaria Diplomática!');
-    setContactName('');
-    setContactEmail('');
-    setContactMessage('');
+    setSending(true);
+    setSendError(null);
+    setSubmitted(false);
+    try {
+      await submitContactMessage({
+        name: cleanName,
+        email: cleanEmail,
+        subject: contactSubject,
+        message: cleanMessage,
+      });
+      // Só depois de a mensagem ficar gravada é que se confirma ao visitante.
+      setSubmitted(true);
+      onShowToast('A sua mensagem foi enviada com sucesso à Chancelaria Diplomática!');
+      setContactName('');
+      setContactEmail('');
+      setContactMessage('');
+    } catch (err) {
+      // O texto escrito mantém-se no formulário para nova tentativa.
+      setSendError(
+        err instanceof SaveError ? err.message : 'Não foi possível enviar a mensagem. Tente novamente mais tarde.'
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -182,6 +212,20 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
               Envie uma mensagem formal ou pedido de informação à equipa da Embaixada.
             </p>
 
+            {!contactIsAvailable ? (
+              <div className="rounded-xl border border-gray-200 bg-[#f8fafc] p-5 text-sm text-[#475569]">
+                <p className="mb-3">
+                  O formulário de contacto está temporariamente indisponível. Pode escrever directamente à Chancelaria:
+                </p>
+                <a
+                  href={`mailto:${info.emailGeneral}`}
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-[#e02419] to-[#f95716] text-white text-xs font-bold uppercase tracking-[0.05em] px-5 py-2.5 rounded-full shadow-md shadow-red-500/20 hover:brightness-105"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span className="break-all normal-case tracking-normal">{info.emailGeneral}</span>
+                </a>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -214,14 +258,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                 <label className="block text-xs font-bold text-gray-700 mb-1">Assunto / Departamento</label>
                 <select
                   value={contactSubject}
-                  onChange={(e) => setContactSubject(e.target.value)}
+                  onChange={(e) => setContactSubject(e.target.value as ContactSubject)}
                   className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#e02419]"
                 >
-                  <option value="Geral">Informações Gerais e Institucionais</option>
-                  <option value="Consular">Assuntos Consulares e Vistos</option>
-                  <option value="Economico">Gabinete Económico e Investimento</option>
-                  <option value="Cultural">Sector Cultural e Revista Mosaico Angola</option>
-                  <option value="Imprensa">Gabinete de Imprensa e Comunicação</option>
+                  {(Object.keys(CONTACT_SUBJECT_LABELS) as ContactSubject[]).map((key) => (
+                    <option key={key} value={key}>
+                      {CONTACT_SUBJECT_LABELS[key]}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -240,19 +284,34 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
 
               <button
                 type="submit"
-                className="bg-[#e02419] hover:bg-[#b91c1c] text-white text-xs font-bold px-5 py-3 rounded-lg flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                disabled={sending}
+                className="inline-flex items-center gap-2 bg-gradient-to-r from-[#e02419] to-[#f95716] hover:brightness-105 text-white text-xs font-bold uppercase tracking-[0.05em] px-6 py-3 rounded-full shadow-md shadow-red-500/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submeter Mensagem</span>
+                <span>{sending ? 'A enviar…' : 'Enviar Mensagem'}</span>
               </button>
 
+              {sendError && (
+                <div role="alert" className="flex items-start gap-2 text-xs text-red-700 bg-red-50 p-3 rounded-lg border border-red-200 mt-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-px" />
+                  <span>
+                    {sendError} Se o problema persistir, escreva para{' '}
+                    <a href={`mailto:${info.emailGeneral}`} className="font-semibold underline break-all">
+                      {info.emailGeneral}
+                    </a>
+                    .
+                  </span>
+                </div>
+              )}
+
               {submitted && (
-                <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-3 rounded-lg border border-emerald-200 mt-2">
+                <div role="status" className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-3 rounded-lg border border-emerald-200 mt-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Mensagem registada no protocolo consular. Entraremos em contacto brevemente.</span>
+                  <span>Mensagem recebida pela Chancelaria. Responderemos para o e-mail indicado com a maior brevidade possível.</span>
                 </div>
               )}
             </form>
+            )}
           </div>
         </div>
 

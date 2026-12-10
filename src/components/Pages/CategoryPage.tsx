@@ -86,7 +86,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
                   }`}
                 >
                   <ThumbsUp className={`w-4 h-4 ${likedIds.has(featuredArticle.id) ? 'fill-current' : ''}`} />
-                  <span>{featuredArticle.likes + (likedIds.has(featuredArticle.id) ? 1 : 0)}</span>
+                  <span>{featuredArticle.likes}</span>
                 </button>
 
                 <button
