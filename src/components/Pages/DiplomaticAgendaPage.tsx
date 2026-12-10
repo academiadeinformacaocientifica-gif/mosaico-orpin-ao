@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { DiplomaticEvent } from '../../types';
 import { getLocalDiplomaticEvents } from '../../lib/diplomaticAgendaService';
+import { PageHero, PageContainer, EmptyState, HeroStat, cardClass, chipClass, searchInputClass } from '../ui/PageLayout';
 
 interface DiplomaticAgendaPageProps {
   events?: DiplomaticEvent[];
@@ -82,30 +83,23 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      {/* HEADER BANNER */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#1a1c23] via-[#242938] to-[#111827] text-white p-8 sm:p-12 mb-10 shadow-xl border border-white/10">
-        <div className="relative z-10 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-semibold uppercase tracking-wider mb-4">
-            <Landmark className="w-3.5 h-3.5 text-amber-400" />
-            <span>Missão Diplomática da República de Angola</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-4">
-            Agenda Missão Diplomática
-          </h1>
-          <p className="text-sm sm:text-base text-gray-300 leading-relaxed font-normal">
-            Registo oficial das atividades protocolares, consultas políticas bilaterais com o Governo Espanhol, fóruns empresariais e cooperação estratégica com organismos multilaterais no Reino de Espanha e no Principado de Andorra.
-          </p>
-        </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHero
+        title="Agenda Missão Diplomática"
+        subtitle="Registo oficial das atividades protocolares, consultas políticas bilaterais com o Governo Espanhol, fóruns empresariais e cooperação estratégica com organismos multilaterais no Reino de Espanha e no Principado de Andorra."
+        eyebrow="Missão Diplomática da República de Angola"
+        icon={Landmark}
+        image={publishedEvents[0]?.imageUrl}
+        imageAlt={publishedEvents[0]?.title}
+      >
+        <HeroStat icon={CalendarCheck}>
+          {publishedEvents.length} {publishedEvents.length === 1 ? 'compromisso institucional' : 'compromissos institucionais'}
+        </HeroStat>
+      </PageHero>
 
-        {/* SUBTLE BACKGROUND ACCENT */}
-        <div className="absolute right-0 bottom-0 translate-x-12 translate-y-12 opacity-10 pointer-events-none">
-          <Landmark className="w-80 h-80 text-white" />
-        </div>
-      </div>
-
+      <PageContainer>
       {/* FILTER & SEARCH TOOLBAR */}
-      <div className="bg-white rounded-xl p-4 sm:p-6 shadow-xs border border-gray-200 mb-8 space-y-4">
+      <div className={`${cardClass} p-4 sm:p-6 space-y-4`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* SEARCH INPUT */}
           <div className="relative flex-1">
@@ -115,20 +109,20 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Pesquisar por compromisso, organismo, local ou tema..."
-              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition-all"
+              className={searchInputClass}
             />
           </div>
 
           {/* TOTAL COUNTER BADGE */}
-          <div className="flex items-center gap-2 text-xs text-gray-500 font-medium">
-            <CalendarCheck className="w-4 h-4 text-amber-600" />
+          <div className="flex items-center gap-2 text-xs text-[#64748b] font-medium">
+            <CalendarCheck className="w-4 h-4 text-[#e02419]" />
             <span>{filteredEvents.length} compromissos institucionais listados</span>
           </div>
         </div>
 
         {/* CATEGORY TABS */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-none">
-          <span className="text-xs text-gray-400 font-medium mr-1 flex items-center gap-1 shrink-0">
+          <span className="text-xs text-[#94a3b8] font-medium mr-1 flex items-center gap-1 shrink-0">
             <Tag className="w-3.5 h-3.5" />
             <span>Âmbito:</span>
           </span>
@@ -136,11 +130,7 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`text-xs whitespace-nowrap px-3.5 py-1.5 rounded-full font-medium transition-all shrink-0 ${
-                selectedCategory === cat
-                  ? 'bg-stone-900 text-amber-400 shadow-xs font-bold border border-amber-500/30'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              className={`${chipClass(selectedCategory === cat)} shrink-0`}
             >
               {cat}
             </button>
@@ -154,19 +144,19 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
           {filteredEvents.map((event) => (
             <div
               key={event.id}
-              className="bg-white rounded-2xl overflow-hidden border border-gray-200 hover:border-amber-300 transition-all hover:shadow-lg flex flex-col group"
+              className={`${cardClass} overflow-hidden transition-all hover:-translate-y-0.5 flex flex-col group`}
             >
               {/* IMAGE HEADER */}
-              <div className="relative h-44 w-full overflow-hidden bg-stone-900">
+              <div className="relative h-44 w-full overflow-hidden bg-slate-900">
                 <img
                   src={event.imageUrl}
                   alt={event.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-black/30 to-transparent" />
-                
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+
                 {/* CATEGORY BADGE */}
-                <span className="absolute top-3 left-3 bg-stone-900/90 text-amber-400 border border-amber-500/40 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-md">
+                <span className="absolute top-3 left-3 bg-gradient-to-r from-[#e02419] to-[#f95716] text-white text-[10px] font-bold uppercase tracking-[0.06em] px-3 py-1 rounded-full shadow-md">
                   {event.category}
                 </span>
 
@@ -177,8 +167,8 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
                 </span>
 
                 <div className="absolute bottom-3 left-3 right-3 text-white">
-                  <div className="flex items-center gap-1.5 text-xs text-amber-200 font-semibold mb-1">
-                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <div className="flex items-center gap-1.5 text-xs text-white/90 font-semibold mb-1">
+                    <Clock className="w-3.5 h-3.5 text-red-300" />
                     <span>{event.date}</span>
                   </div>
                 </div>
@@ -187,34 +177,34 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
               {/* CARD BODY */}
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-gray-900 group-hover:text-amber-700 transition-colors line-clamp-2 mb-2">
+                  <h3 className="text-base font-bold text-[#0f172a] group-hover:text-[#e02419] transition-colors line-clamp-2 mb-2">
                     {event.title}
                   </h3>
 
-                  <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed mb-4">
+                  <p className="text-xs text-[#475569] line-clamp-3 leading-relaxed mb-4">
                     {event.description}
                   </p>
 
-                  <div className="space-y-1.5 text-xs text-gray-500 pt-2 border-t border-gray-100 mb-4">
+                  <div className="space-y-1.5 text-xs text-[#64748b] pt-2 border-t border-gray-100 mb-4">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-[#e02419] shrink-0" />
                       <span>{event.time}</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" />
+                      <MapPin className="w-3.5 h-3.5 text-[#e02419] shrink-0 mt-0.5" />
                       <span className="line-clamp-1">{event.location}, {event.city}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Building2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span className="line-clamp-1 text-gray-700 font-medium">{event.organizer}</span>
+                      <Building2 className="w-3.5 h-3.5 text-[#e02419] shrink-0" />
+                      <span className="line-clamp-1 text-[#1e293b] font-medium">{event.organizer}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* CARD FOOTER ACTIONS */}
                 <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 mt-auto">
-                  <div className="flex items-center gap-1 text-[11px] text-gray-500 font-medium">
-                    <Briefcase className="w-3 h-3 text-amber-600" />
+                  <div className="flex items-center gap-1 text-[11px] text-[#64748b] font-medium">
+                    <Briefcase className="w-3 h-3 text-[#e02419]" />
                     <span>Protocolo Oficial</span>
                   </div>
 
@@ -222,7 +212,7 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
                     <button
                       type="button"
                       onClick={() => handleAddToCalendar(event)}
-                      className="p-1.5 text-gray-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors"
+                      className="p-1.5 text-gray-500 hover:text-[#e02419] hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                       title="Adicionar à Agenda (.ics)"
                     >
                       <CalendarPlus className="w-4 h-4" />
@@ -230,7 +220,7 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
                     <button
                       type="button"
                       onClick={() => handleShare(event)}
-                      className="p-1.5 text-gray-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors"
+                      className="p-1.5 text-gray-500 hover:text-[#e02419] hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                       title="Partilhar Compromisso"
                     >
                       <Share2 className="w-4 h-4" />
@@ -242,23 +232,18 @@ export const DiplomaticAgendaPage: React.FC<DiplomaticAgendaPageProps> = ({ even
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl p-12 text-center border border-gray-200">
-          <Landmark className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-gray-800 mb-1">Nenhum compromisso encontrado</h3>
-          <p className="text-xs text-gray-500 max-w-md mx-auto">
-            Não foram localizados compromissos institucionais para a categoria ou termo pesquisado.
-          </p>
-          <button
-            onClick={() => {
-              setSelectedCategory('Todas');
-              setSearchQuery('');
-            }}
-            className="mt-4 text-xs font-semibold text-amber-700 hover:underline"
-          >
-            Limpar todos os filtros
-          </button>
-        </div>
+        <EmptyState
+          icon={Landmark}
+          title="Nenhum compromisso encontrado"
+          message="Não foram localizados compromissos institucionais para a categoria ou termo pesquisado."
+          actionLabel="Limpar todos os filtros"
+          onAction={() => {
+            setSelectedCategory('Todas');
+            setSearchQuery('');
+          }}
+        />
       )}
+      </PageContainer>
     </div>
   );
 };

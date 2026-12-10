@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { CulturalEvent } from '../../types';
 import { getLocalCulturalEvents } from '../../lib/culturalAgendaService';
+import { PageHero, PageContainer, EmptyState, HeroStat, cardClass, chipClass, searchInputClass } from '../ui/PageLayout';
 
 interface CulturalAgendaPageProps {
   events?: CulturalEvent[];
@@ -107,30 +108,24 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      {/* HEADER BANNER */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-stone-900 via-neutral-900 to-red-950 text-white p-8 sm:p-12 mb-10 shadow-xl border border-white/10">
-        <div className="relative z-10 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/30 border border-red-500/40 text-red-200 text-xs font-semibold uppercase tracking-wider mb-4">
-            <CalendarDays className="w-3.5 h-3.5 text-red-400" />
-            <span>Programação Oficial</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-4">
-            Agenda Cultural
-          </h1>
-          <p className="text-sm sm:text-base text-stone-300 leading-relaxed font-normal">
-            Acompanhe as mostras de cinema, exposições artísticas, espetáculos de dança, conferências literárias e celebrações que projetam a identidade cultural e a diáspora de Angola no Reino de Espanha e Andorra.
-          </p>
-        </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHero
+        title="Agenda Cultural"
+        subtitle="Acompanhe as mostras de cinema, exposições artísticas, espetáculos de dança, conferências literárias e celebrações que projetam a identidade cultural e a diáspora de Angola no Reino de Espanha e Andorra."
+        eyebrow="Programação Oficial"
+        icon={CalendarDays}
+        image={publishedEvents[0]?.imageUrl}
+        imageAlt={publishedEvents[0]?.title}
+      >
+        <HeroStat icon={Ticket}>
+          {publishedEvents.length} {publishedEvents.length === 1 ? 'evento na agenda' : 'eventos na agenda'}
+        </HeroStat>
+      </PageHero>
 
-        {/* SUBTLE BACKGROUND ACCENT */}
-        <div className="absolute right-0 bottom-0 translate-x-12 translate-y-12 opacity-10 pointer-events-none">
-          <CalendarDays className="w-80 h-80 text-white" />
-        </div>
-      </div>
+      <PageContainer>
 
       {/* FILTER & SEARCH TOOLBAR */}
-      <div className="bg-white rounded-xl p-4 sm:p-6 shadow-xs border border-gray-200 mb-8 space-y-4">
+      <div className={`${cardClass} p-4 sm:p-6 space-y-4`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* SEARCH INPUT */}
           <div className="relative flex-1">
@@ -140,22 +135,22 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Pesquisar por evento, artista, local ou organizador..."
-              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#d9251d]/20 focus:border-[#d9251d] transition-all"
+              className={searchInputClass}
             />
           </div>
 
           {/* CITY FILTER */}
           <div className="flex items-center gap-2">
             <span className="text-xs text-gray-500 font-medium">Cidade:</span>
-            <div className="inline-flex rounded-lg bg-gray-100 p-1 border border-gray-200">
+            <div className="inline-flex rounded-full bg-[#f1f5f9] p-1 border border-gray-200">
               {cities.map((city) => (
                 <button
                   key={city}
                   onClick={() => setSelectedCity(city)}
-                  className={`text-xs px-3 py-1.5 rounded-md font-medium transition-all ${
+                  className={`text-xs px-3.5 py-1.5 rounded-full font-semibold transition-all cursor-pointer ${
                     selectedCity === city
-                      ? 'bg-white text-gray-900 shadow-xs font-semibold'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-white text-[#e02419] shadow-xs'
+                      : 'text-[#475569] hover:text-[#0f172a]'
                   }`}
                 >
                   {city}
@@ -175,11 +170,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium transition-all shrink-0 ${
-                selectedCategory === cat
-                  ? 'bg-[#d9251d] text-white shadow-xs font-bold'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              className={`${chipClass(selectedCategory === cat)} shrink-0`}
             >
               {cat}
             </button>
@@ -194,7 +185,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
             <div
               key={event.id}
               onClick={() => setSelectedEvent(event)}
-              className="bg-white rounded-2xl overflow-hidden border border-gray-200 hover:border-red-300 transition-all hover:shadow-xl flex flex-col group cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#d9251d]/40"
+              className={`${cardClass} overflow-hidden transition-all hover:-translate-y-0.5 flex flex-col group cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#e02419]/40`}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -224,7 +215,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
               {/* CARD BODY */}
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-gray-900 group-hover:text-[#d9251d] transition-colors line-clamp-2 mb-2">
+                  <h3 className="text-base font-bold text-gray-900 group-hover:text-[#e02419] transition-colors line-clamp-2 mb-2">
                     {event.title}
                   </h3>
 
@@ -234,11 +225,11 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
 
                   <div className="space-y-1.5 text-xs text-gray-500 pt-2 border-t border-gray-100 mb-4">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-[#d9251d] shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-[#e02419] shrink-0" />
                       <span>{event.time}</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#d9251d] shrink-0 mt-0.5" />
+                      <MapPin className="w-3.5 h-3.5 text-[#e02419] shrink-0 mt-0.5" />
                       <span className="line-clamp-1">{event.location}, {event.city}</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -262,7 +253,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
                       </span>
                     )}
 
-                    <span className="text-[11px] font-semibold text-[#d9251d] inline-flex items-center group-hover:translate-x-0.5 transition-transform">
+                    <span className="text-[11px] font-semibold text-[#e02419] inline-flex items-center group-hover:translate-x-0.5 transition-transform">
                       Ver mais
                       <ChevronRight className="w-3 h-3 ml-0.5" />
                     </span>
@@ -298,24 +289,19 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl p-12 text-center border border-gray-200">
-          <CalendarDays className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-gray-800 mb-1">Nenhum evento encontrado</h3>
-          <p className="text-xs text-gray-500 max-w-md mx-auto">
-            Não foram localizados eventos para os filtros selecionados. Tente ajustar os termos de pesquisa ou selecionar outra categoria.
-          </p>
-          <button
-            onClick={() => {
-              setSelectedCategory('Todas');
-              setSelectedCity('Todas');
-              setSearchQuery('');
-            }}
-            className="mt-4 text-xs font-semibold text-[#d9251d] hover:underline"
-          >
-            Limpar todos os filtros
-          </button>
-        </div>
+        <EmptyState
+          icon={CalendarDays}
+          title="Nenhum evento encontrado"
+          message="Não foram localizados eventos para os filtros selecionados. Tente ajustar os termos de pesquisa ou selecionar outra categoria."
+          actionLabel="Limpar todos os filtros"
+          onAction={() => {
+            setSelectedCategory('Todas');
+            setSelectedCity('Todas');
+            setSearchQuery('');
+          }}
+        />
       )}
+      </PageContainer>
 
       {/* MODAL DE VISUALIZAÇÃO COMPLETA DO EVENTO */}
       {selectedEvent && (
@@ -369,7 +355,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
               {/* CARTÕES DE METADADOS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="bg-stone-50 rounded-xl p-3.5 border border-stone-200/80 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-red-100 text-[#d9251d] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-lg bg-red-100 text-[#e02419] flex items-center justify-center shrink-0 mt-0.5">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
@@ -394,7 +380,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
               {/* TIPO DE INGRESSO / ACESSO */}
               <div className="flex items-center justify-between p-3.5 bg-gray-50 rounded-xl border border-gray-200/80">
                 <div className="flex items-center gap-2.5">
-                  <Ticket className="w-4 h-4 text-[#d9251d]" />
+                  <Ticket className="w-4 h-4 text-[#e02419]" />
                   <span className="text-xs font-medium text-gray-700">Acesso ao Evento:</span>
                 </div>
                 {selectedEvent.registrationRequired ? (
@@ -413,7 +399,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
               {/* DESCRIÇÃO COMPLETA */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
-                  <Info className="w-4 h-4 text-[#d9251d]" />
+                  <Info className="w-4 h-4 text-[#e02419]" />
                   <span>Sobre este Evento</span>
                 </h4>
                 <div className="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line bg-stone-50/50 p-4 rounded-xl border border-stone-100">
@@ -445,7 +431,7 @@ export const CulturalAgendaPage: React.FC<CulturalAgendaPageProps> = ({ events: 
                 <button
                   type="button"
                   onClick={() => handleAddToCalendar(selectedEvent)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#d9251d] hover:bg-[#b81d16] rounded-xl shadow-md shadow-red-600/20 transition-all hover:scale-[1.02]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#e02419] hover:bg-[#b81d16] rounded-xl shadow-md shadow-red-600/20 transition-all hover:scale-[1.02]"
                 >
                   <CalendarPlus className="w-3.5 h-3.5" />
                   <span>Adicionar ao Calendário</span>

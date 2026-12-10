@@ -38,6 +38,7 @@ import {
   ConsularService,
 } from '../../data/consularServices';
 import { generateAndDownloadConsularDocument } from '../../lib/consularDocDownload';
+import { PageHero, PageContainer, EmptyState, HeroStat, cardClass, chipClass, searchInputClass } from '../ui/PageLayout';
 
 interface ConsularServicesPageProps {
   articles?: Article[];
@@ -124,38 +125,23 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
   };
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-300 pb-12">
+    <div className="animate-in fade-in duration-300">
       {/* 1. HERO HEADER */}
-      <div className="bg-white p-6 sm:p-9 rounded-2xl my-6 sm:my-8 border-l-6 border-[#d9251d] shadow-xs flex flex-col md:flex-row justify-between md:items-center gap-6">
-        <div className="max-w-3xl">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111] mb-2 tracking-tight">
-            Serviços Consulares & Modelos de Documentos
-          </h1>
-          <p className="text-sm text-[#555] leading-relaxed">
-            Atendimento oficial ao cidadão, modelos de solicitação de vistos para Angola, renovação do Bilhete de Identidade (BI), passaportes nacionais, atos notariais e proteção da comunidade angolana em Espanha e Andorra.
-          </p>
-        </div>
+      <PageHero
+        title="Serviços Consulares & Modelos de Documentos"
+        subtitle="Atendimento oficial ao cidadão, modelos de solicitação de vistos para Angola, renovação do Bilhete de Identidade (BI), passaportes nacionais, atos notariais e proteção da comunidade angolana em Espanha e Andorra."
+        eyebrow="Secção Consular"
+        icon={Stamp}
+      >
+        <HeroStat icon={Clock}>Atendimento: 09h30 às 13h30 (Seg. a Sex.)</HeroStat>
+        <HeroStat icon={FileText}>
+          {documents.length} {documents.length === 1 ? 'modelo oficial' : 'modelos oficiais'}
+        </HeroStat>
+      </PageHero>
 
-        <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
-          <div className="bg-[#f8f9fa] border border-[#e5e7eb] px-4 py-3 rounded-xl flex items-center gap-3">
-            <Clock className="w-5 h-5 text-[#d9251d]" />
-            <div>
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Atendimento ao Público</p>
-              <p className="text-xs font-bold text-[#111]">09h30 às 13h30 (Seg. a Sex.)</p>
-            </div>
-          </div>
-          <div className="bg-red-50/70 border border-red-100 px-4 py-3 rounded-xl flex items-center gap-3">
-            <Mail className="w-5 h-5 text-[#d9251d]" />
-            <div>
-              <p className="text-[11px] font-bold text-red-700 uppercase tracking-wide">Agendamentos Consulares</p>
-              <p className="text-xs font-bold text-[#111] truncate max-w-[200px]">servicos.consulares@...</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <PageContainer className="pb-16">
       {/* 2. SEARCH AND CATEGORY FILTER TABS */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+      <div className={`${cardClass} p-4 sm:p-5 space-y-4`}>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -164,7 +150,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Pesquisar por formulário, visto, Bilhete de Identidade, procuração ou requisito..."
-              className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#d9251d]/20 focus:border-[#d9251d] transition-all"
+              className={searchInputClass}
             />
             {searchQuery && (
               <button
@@ -197,11 +183,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveFilter(tab.id as FilterCategory)}
-              className={`px-3.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                activeFilter === tab.id
-                  ? 'bg-[#111] text-white'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-              }`}
+              className={`${chipClass(activeFilter === tab.id)} shrink-0`}
             >
               {tab.label}
             </button>
@@ -213,25 +195,25 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-[#111] flex items-center gap-2.5">
-              <FileText className="w-5 h-5 text-[#d9251d]" />
+            <h2 className="text-xl font-bold text-[#0f172a] flex items-center gap-2.5">
+              <FileText className="w-5 h-5 text-[#e02419]" />
               <span>Modelos e Requerimentos Oficiais para Download</span>
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
               Descarregue, preencha e imprima os modelos em formato normalizado da Secção Consular.
             </p>
           </div>
-          <span className="text-xs font-bold bg-red-100 text-[#d9251d] px-3 py-1 rounded-full">
+          <span className="text-xs font-bold bg-red-100 text-[#e02419] px-3 py-1 rounded-full">
             {filteredDocuments.length} Formulários
           </span>
         </div>
 
         {filteredDocuments.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-2xl border border-gray-200 shadow-xs">
-            <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-            <p className="text-sm font-bold text-gray-700">Nenhum modelo encontrado</p>
-            <p className="text-xs text-gray-500 mt-1">Tente ajustar o termo de pesquisa ou o filtro ativo.</p>
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="Nenhum modelo encontrado"
+            message="Tente ajustar o termo de pesquisa ou o filtro ativo."
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredDocuments.map((doc) => {
@@ -239,7 +221,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
               return (
                 <div
                   key={doc.id}
-                  className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 flex flex-col justify-between hover:border-gray-300 transition-all group"
+                  className="bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] p-5 flex flex-col justify-between hover:border-gray-300 transition-all group"
                 >
                   <div>
                     {/* Header tags */}
@@ -248,7 +230,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                         <span className="text-[10px] font-black bg-gray-100 text-gray-700 px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                           {doc.code}
                         </span>
-                        <span className="text-[10px] font-bold bg-red-50 text-[#d9251d] px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-bold bg-red-50 text-[#e02419] px-2 py-0.5 rounded-full">
                           {doc.categoryLabel}
                         </span>
                         {doc.badge && (
@@ -263,7 +245,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                     </div>
 
                     {/* Title & Desc */}
-                    <h3 className="text-sm font-bold text-[#111] group-hover:text-[#d9251d] transition-colors leading-snug mb-1.5">
+                    <h3 className="text-sm font-bold text-[#0f172a] group-hover:text-[#e02419] transition-colors leading-snug mb-1.5">
                       {doc.title}
                     </h3>
                     <p className="text-xs text-gray-600 leading-relaxed mb-3">
@@ -310,7 +292,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
 
                     <button
                       onClick={() => handleDownload(doc)}
-                      className="inline-flex items-center gap-1.5 bg-[#d9251d] hover:bg-[#b51d16] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs hover:shadow cursor-pointer active:scale-95"
+                      className="inline-flex items-center gap-1.5 bg-[#e02419] hover:bg-[#b51d16] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs hover:shadow cursor-pointer active:scale-95"
                       title="Descarregar modelo oficial preenchível"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -328,8 +310,8 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-[#111] flex items-center gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-[#d9251d]" />
+            <h2 className="text-xl font-bold text-[#0f172a] flex items-center gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-[#e02419]" />
               <span>Guia de Trâmites, Prazos & Procedimentos Consulares</span>
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -344,7 +326,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
             return (
               <div
                 key={service.id}
-                className="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden transition-all"
+                className="bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] overflow-hidden transition-all"
               >
                 <div
                   onClick={() => setExpandedServiceId(isExpanded ? null : service.id)}
@@ -352,7 +334,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-black bg-red-50 text-[#d9251d] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                      <span className="text-[10px] font-black bg-red-50 text-[#e02419] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                         {service.categoryLabel}
                       </span>
                       <span className="text-[11px] font-bold text-gray-500 flex items-center gap-1">
@@ -360,14 +342,14 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                         Prazo: {service.processingTime}
                       </span>
                     </div>
-                    <h3 className="text-base font-bold text-[#111]">{service.title}</h3>
+                    <h3 className="text-base font-bold text-[#0f172a]">{service.title}</h3>
                     <p className="text-xs text-gray-600">{service.summary}</p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
                     <button
                       type="button"
-                      className="text-xs font-bold text-[#d9251d] hover:underline flex items-center gap-1"
+                      className="text-xs font-bold text-[#e02419] hover:underline flex items-center gap-1"
                     >
                       {isExpanded ? 'Ocultar detalhes' : 'Ver guia completo'}
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -401,8 +383,8 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                     {/* Requirements and fees */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
-                        <h5 className="text-xs font-bold text-[#111] uppercase tracking-wide flex items-center gap-1.5">
-                          <FileText className="w-3.5 h-3.5 text-[#d9251d]" />
+                        <h5 className="text-xs font-bold text-[#0f172a] uppercase tracking-wide flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-[#e02419]" />
                           Documentos Obrigatórios
                         </h5>
                         <ul className="text-xs text-gray-600 space-y-1 list-disc list-inside">
@@ -413,7 +395,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                       </div>
 
                       <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
-                        <h5 className="text-xs font-bold text-[#111] uppercase tracking-wide flex items-center gap-1.5">
+                        <h5 className="text-xs font-bold text-[#0f172a] uppercase tracking-wide flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
                           Custos & Emolumentos
                         </h5>
@@ -432,7 +414,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                     {service.associatedDocuments && service.associatedDocuments.length > 0 && (
                       <div className="bg-red-50/60 border border-red-100 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="text-xs">
-                          <p className="font-bold text-[#111]">Modelos e Formulários associados a este serviço:</p>
+                          <p className="font-bold text-[#0f172a]">Modelos e Formulários associados a este serviço:</p>
                           <p className="text-gray-500 text-[11px]">
                             Descarregue os documentos necessários antes de comparecer no atendimento.
                           </p>
@@ -447,7 +429,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                                 onClick={() => handleDownload(foundDoc)}
                                 className="inline-flex items-center gap-1 bg-white hover:bg-gray-100 border border-gray-300 text-gray-800 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer shadow-2xs"
                               >
-                                <Download className="w-3 h-3 text-[#d9251d]" />
+                                <Download className="w-3 h-3 text-[#e02419]" />
                                 <span>{foundDoc.code} ({foundDoc.categoryLabel})</span>
                               </button>
                             );
@@ -464,10 +446,10 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
       </section>
 
       {/* 5. INFORMAÇÕES DE ATENDIMENTO, HORÁRIOS & AGENDAMENTO */}
-      <section className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 sm:p-8 space-y-6">
+      <section className="bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] p-6 sm:p-8 space-y-6">
         <div className="border-b border-gray-100 pb-4">
-          <h2 className="text-xl font-bold text-[#111] flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[#d9251d]" />
+          <h2 className="text-xl font-bold text-[#0f172a] flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-[#e02419]" />
             <span>Atendimento Presencial, Morada & Agendamentos</span>
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -479,7 +461,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
           {/* Localização */}
           <div className="space-y-2.5 bg-gray-50/70 p-4 rounded-xl border border-gray-100">
             <div className="flex items-center gap-2 text-gray-900 font-bold">
-              <MapPin className="w-4 h-4 text-[#d9251d]" />
+              <MapPin className="w-4 h-4 text-[#e02419]" />
               <span>Morada Oficial</span>
             </div>
             <p className="text-gray-700 leading-relaxed">
@@ -496,7 +478,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
           {/* Horários */}
           <div className="space-y-2.5 bg-gray-50/70 p-4 rounded-xl border border-gray-100">
             <div className="flex items-center gap-2 text-gray-900 font-bold">
-              <Clock className="w-4 h-4 text-[#d9251d]" />
+              <Clock className="w-4 h-4 text-[#e02419]" />
               <span>Horários de Funcionamento</span>
             </div>
             <p className="text-gray-700">
@@ -515,14 +497,14 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
           {/* Contactos & Agendamento */}
           <div className="space-y-2.5 bg-gray-50/70 p-4 rounded-xl border border-gray-100">
             <div className="flex items-center gap-2 text-gray-900 font-bold">
-              <Mail className="w-4 h-4 text-[#d9251d]" />
+              <Mail className="w-4 h-4 text-[#e02419]" />
               <span>Marcações & Contacto Direto</span>
             </div>
             <p className="text-gray-700">
               E-mail da Secção Consular:<br />
               <a
                 href={`mailto:${consularInfo.emailConsular}`}
-                className="text-[#d9251d] font-bold hover:underline"
+                className="text-[#e02419] font-bold hover:underline"
               >
                 {consularInfo.emailConsular}
               </a>
@@ -542,8 +524,8 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
       {consularArticles.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#111] flex items-center gap-2">
-              <Globe2 className="w-5 h-5 text-[#d9251d]" />
+            <h2 className="text-xl font-bold text-[#0f172a] flex items-center gap-2">
+              <Globe2 className="w-5 h-5 text-[#e02419]" />
               <span>Avisos e Comunicados da Secção Consular</span>
             </h2>
             <span className="text-xs font-semibold text-gray-500">
@@ -566,12 +548,12 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
                 />
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-[#d9251d] uppercase">
+                    <span className="text-[10px] font-bold text-[#e02419] uppercase">
                       {art.category}
                     </span>
                     <span className="text-[10px] text-gray-400">• {art.date}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#111] group-hover:text-[#d9251d] transition-colors line-clamp-2">
+                  <h3 className="text-sm font-bold text-[#0f172a] group-hover:text-[#e02419] transition-colors line-clamp-2">
                     {art.title}
                   </h3>
                   <p className="text-xs text-gray-500 line-clamp-2">
@@ -583,6 +565,7 @@ export const ConsularServicesPage: React.FC<ConsularServicesPageProps> = ({
           </div>
         </section>
       )}
+      </PageContainer>
     </div>
   );
 };

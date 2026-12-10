@@ -51,7 +51,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           <div className="space-y-4">
             <div>
               <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-[#d9251d]" />
+                <FileText className="w-4 h-4 text-[#e02419]" />
                 <span>1. Recolha e Finalidade dos Dados Pessoais</span>
               </h3>
               <p>
@@ -61,7 +61,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
 
             <div>
               <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-1.5">
-                <Lock className="w-4 h-4 text-[#d9251d]" />
+                <Lock className="w-4 h-4 text-[#e02419]" />
                 <span>2. Segurança e Tratamento Confidencial</span>
               </h3>
               <p>
@@ -71,7 +71,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
 
             <div>
               <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-1.5">
-                <Mail className="w-4 h-4 text-[#d9251d]" />
+                <Mail className="w-4 h-4 text-[#e02419]" />
                 <span>3. Direitos dos Titulares dos Dados</span>
               </h3>
               <p>
@@ -81,7 +81,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
 
             <div>
               <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#d9251d]" />
+                <ShieldCheck className="w-4 h-4 text-[#e02419]" />
                 <span>4. Utilização de Cookies e Armazenamento Local</span>
               </h3>
               <p>
@@ -96,7 +96,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           <span className="text-[11px] text-gray-400">Embaixada de Angola • Madrid & Andorra</span>
           <button
             onClick={onClose}
-            className="text-xs font-semibold px-4 py-2 bg-[#d9251d] hover:bg-[#b91e17] text-white rounded-xl transition-colors cursor-pointer"
+            className="text-xs font-semibold px-4 py-2 bg-[#e02419] hover:bg-[#b91e17] text-white rounded-xl transition-colors cursor-pointer"
           >
             Compreendido
           </button>

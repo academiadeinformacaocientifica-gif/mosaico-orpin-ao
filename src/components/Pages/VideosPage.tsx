@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Video as VideoIcon, Play, Search, Filter, Share2, Eye, Calendar, Sparkles, X, Check } from 'lucide-react';
 import { VideoItem } from '../../types';
 import { initialVideoItems } from '../../data/videosData';
+import { PageHero, PageContainer, EmptyState, HeroStat, cardClass, chipClass, searchInputClass, heroPrimaryButton } from '../ui/PageLayout';
 
 interface VideosPageProps {
   items?: VideoItem[];
@@ -40,29 +41,39 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
   });
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* HEADER */}
-      <div className="bg-white p-6 sm:p-9 rounded-2xl my-6 sm:my-8 border-l-6 border-[#d9251d] shadow-xs flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#111] mb-1.5 flex items-center gap-2.5">
-            <VideoIcon className="w-6 h-6 text-[#d9251d]" />
-            <span>Videoteca Oficial & Reportagens</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-[#666]">
-            Assista aos registos audiovisuais das cimeiras bilaterais, fóruns económicos, entrevistas e eventos culturais da Embaixada.
-          </p>
-        </div>
-        <div className="bg-red-50 border border-red-200 px-4 py-2 rounded-full font-semibold text-xs text-[#d9251d] flex items-center gap-2 shrink-0">
-          <Sparkles className="w-4 h-4" />
-          <span>{items.length} Vídeos Disponíveis</span>
-        </div>
-      </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHero
+        title="Videoteca Oficial & Reportagens"
+        subtitle="Assista aos registos audiovisuais das cimeiras bilaterais, fóruns económicos, entrevistas e eventos culturais da Embaixada."
+        eyebrow="Vídeos"
+        icon={VideoIcon}
+        image={items[0]?.image}
+        imageAlt={items[0]?.title}
+      >
+        {items[0] && (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveVideo(items[0]);
+              setIsPlaying(true);
+            }}
+            className={heroPrimaryButton}
+          >
+            <Play className="w-4 h-4 fill-white" />
+            <span>Ver Vídeo em Destaque</span>
+          </button>
+        )}
+        <HeroStat icon={Sparkles}>
+          {items.length} {items.length === 1 ? 'vídeo disponível' : 'vídeos disponíveis'}
+        </HeroStat>
+      </PageHero>
 
+      <PageContainer>
       {/* FILTER & SEARCH BAR */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className={`${cardClass} p-4 flex flex-col sm:flex-row items-center justify-between gap-4`}>
         <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
           <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5 shrink-0 mr-2">
-            <Filter className="w-3.5 h-3.5 text-[#d9251d]" />
+            <Filter className="w-3.5 h-3.5 text-[#e02419]" />
             <span>Categoria:</span>
           </span>
 
@@ -70,11 +81,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all shrink-0 cursor-pointer capitalize ${
-                selectedCategory === cat
-                  ? 'bg-[#d9251d] text-white font-bold shadow-xs'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              className={`${chipClass(selectedCategory === cat)} shrink-0 capitalize`}
             >
               {cat === 'todos' ? 'Todos os Vídeos' : cat}
             </button>
@@ -88,18 +95,18 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar vídeos..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-gray-200 rounded-xl bg-gray-50 focus:bg-white outline-none focus:border-[#d9251d] transition-colors"
+            className={searchInputClass}
           />
         </div>
       </div>
 
       {/* VIDEOS GRID */}
       {filteredVideos.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 text-center border border-gray-200">
-          <VideoIcon className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-gray-800 mb-1">Nenhum vídeo encontrado</h3>
-          <p className="text-xs text-gray-500">Tente pesquisar por outro termo ou categoria.</p>
-        </div>
+        <EmptyState
+          icon={VideoIcon}
+          title="Nenhum vídeo encontrado"
+          message="Tente pesquisar por outro termo ou categoria."
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
           {filteredVideos.map((video) => (
@@ -109,7 +116,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
                 setActiveVideo(video);
                 setIsPlaying(true);
               }}
-              className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+              className={`${cardClass} overflow-hidden hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between`}
             >
               <div className="h-48 overflow-hidden relative bg-gray-900">
                 <img
@@ -119,11 +126,11 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
                   referrerPolicy="no-referrer"
                 />
                 <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full bg-[#d9251d] text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 rounded-full bg-[#e02419] text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                     <Play className="w-5 h-5 fill-white ml-0.5" />
                   </div>
                 </div>
-                <span className="absolute top-3 left-3 bg-[#d9251d] text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded shadow-xs">
+                <span className="absolute top-3 left-3 bg-[#e02419] text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded shadow-xs">
                   {video.category}
                 </span>
                 <span className="absolute bottom-3 right-3 bg-black/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-1 rounded">
@@ -133,7 +140,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
 
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-gray-900 mb-2 group-hover:text-[#d9251d] transition-colors leading-snug">
+                  <h3 className="text-sm font-bold text-gray-900 mb-2 group-hover:text-[#e02419] transition-colors leading-snug">
                     {video.title}
                   </h3>
                   <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
@@ -143,7 +150,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
 
                 <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500 font-medium">
                   <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#d9251d]" />
+                    <Calendar className="w-3.5 h-3.5 text-[#e02419]" />
                     <span>{video.date}</span>
                   </span>
                   <span className="flex items-center gap-1">
@@ -156,6 +163,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
           ))}
         </div>
       )}
+      </PageContainer>
 
       {/* VIDEO PLAYER MODAL */}
       {activeVideo && (
@@ -169,7 +177,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
           >
             <div className="p-4 bg-gray-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="bg-[#d9251d] text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded">
+                <span className="bg-[#e02419] text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded">
                   {activeVideo.category}
                 </span>
                 <span className="text-xs text-gray-300">Duração: {activeVideo.duration}</span>
@@ -229,7 +237,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
                       <div className="flex flex-col items-center justify-center">
                         {isPlaying ? (
                           <div className="text-center space-y-3 bg-black/60 backdrop-blur-md p-6 rounded-2xl border border-white/20 max-w-lg">
-                            <div className="w-14 h-14 rounded-full bg-[#d9251d] text-white flex items-center justify-center mx-auto shadow-lg animate-bounce">
+                            <div className="w-14 h-14 rounded-full bg-[#e02419] text-white flex items-center justify-center mx-auto shadow-lg animate-bounce">
                               <Play className="w-6 h-6 fill-white ml-0.5" />
                             </div>
                             <h4 className="text-sm font-bold text-white">A reproduzir vídeo institucional</h4>
@@ -246,7 +254,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
                         ) : (
                           <button
                             onClick={() => setIsPlaying(true)}
-                            className="w-16 h-16 rounded-full bg-[#d9251d] text-white flex items-center justify-center shadow-2xl hover:scale-110 transition-transform cursor-pointer"
+                            className="w-16 h-16 rounded-full bg-[#e02419] text-white flex items-center justify-center shadow-2xl hover:scale-110 transition-transform cursor-pointer"
                           >
                             <Play className="w-8 h-8 fill-white ml-1" />
                           </button>
@@ -255,7 +263,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
 
                       <div className="space-y-2">
                         <div className="w-full bg-white/30 h-1.5 rounded-full overflow-hidden cursor-pointer">
-                          <div className="bg-[#d9251d] w-2/5 h-full"></div>
+                          <div className="bg-[#e02419] w-2/5 h-full"></div>
                         </div>
                         <div className="flex justify-between text-[11px] text-white/80">
                           <span>04:15 / {activeVideo.duration}</span>
@@ -279,7 +287,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
                   }}
                   className="bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors cursor-pointer shrink-0"
                 >
-                  <Share2 className="w-4 h-4 text-[#d9251d]" />
+                  <Share2 className="w-4 h-4 text-[#e02419]" />
                   <span>Partilhar Vídeo</span>
                 </button>
               </div>
@@ -290,7 +298,7 @@ export const VideosPage: React.FC<VideosPageProps> = ({ items = initialVideoItem
 
               <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
                 <span>Publicado em {activeVideo.date} • Canal Oficial Mosaico Angola</span>
-                <span className="font-bold text-[#d9251d] flex items-center gap-1">
+                <span className="font-bold text-[#e02419] flex items-center gap-1">
                   <Check className="w-4 h-4 text-emerald-600" />
                   <span>Conteúdo Oficial Verificado</span>
                 </span>

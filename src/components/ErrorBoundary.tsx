@@ -40,9 +40,9 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#f4f5f7] flex items-center justify-center p-4 font-sans selection:bg-[#d9251d] selection:text-white">
+        <div className="min-h-screen bg-[#f4f5f7] flex items-center justify-center p-4 font-sans selection:bg-[#e02419] selection:text-white">
           <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-neutral-200/80 text-center">
-            <div className="w-16 h-16 bg-red-50 text-[#d9251d] rounded-full flex items-center justify-center mx-auto mb-5">
+            <div className="w-16 h-16 bg-red-50 text-[#e02419] rounded-full flex items-center justify-center mx-auto mb-5">
               <AlertTriangle className="w-8 h-8" />
             </div>
 
@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#d9251d] hover:bg-[#b81d16] text-white font-medium text-sm transition-colors cursor-pointer shadow-sm"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#e02419] hover:bg-[#b81d16] text-white font-medium text-sm transition-colors cursor-pointer shadow-sm"
               >
                 <RefreshCw className="w-4 h-4" />
                 Recarregar Página

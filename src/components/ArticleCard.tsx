@@ -41,20 +41,20 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         <div>
           {showDate && (
             <div className="card-date text-[11px] text-[#888] mb-1.5 flex items-center gap-1.5 font-medium">
-              <Calendar className="w-3.5 h-3.5 text-[#d9251d]" />
+              <Calendar className="w-3.5 h-3.5 text-[#e02419]" />
               <span>{article.date}</span>
             </div>
           )}
 
           <h3
             onClick={() => onOpenArticle(article)}
-            className="card-title text-sm sm:text-[15px] font-bold text-[#111] mb-2 leading-snug cursor-pointer group-hover:text-[#d9251d] transition-colors line-clamp-2"
+            className="card-title text-sm sm:text-[15px] font-bold text-[#0f172a] mb-2 leading-snug cursor-pointer group-hover:text-[#e02419] transition-colors line-clamp-2"
           >
             {article.title}
           </h3>
 
           {article.description && (
-            <p className="card-description text-xs text-[#666] mb-3.5 leading-relaxed line-clamp-2">
+            <p className="card-description text-xs text-[#64748b] mb-3.5 leading-relaxed line-clamp-2">
               {article.description}
             </p>
           )}
@@ -70,7 +70,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
                 onToggleLike(article.id);
               }}
               className={`btn-like flex items-center gap-1 cursor-pointer transition-colors ${
-                isLiked ? 'text-[#d9251d] font-bold' : 'hover:text-[#d9251d]'
+                isLiked ? 'text-[#e02419] font-bold' : 'hover:text-[#e02419]'
               }`}
               title="Gostar"
             >
@@ -84,7 +84,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
                 e.stopPropagation();
                 onOpenArticle(article);
               }}
-              className="btn-comment flex items-center gap-1 text-[#777] hover:text-[#d9251d] cursor-pointer transition-colors"
+              className="btn-comment flex items-center gap-1 text-[#777] hover:text-[#e02419] cursor-pointer transition-colors"
               title="Comentários"
             >
               <MessageSquare className="w-3.5 h-3.5" />
@@ -99,11 +99,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               onToggleBookmark(article.id);
             }}
             className={`btn-bookmark cursor-pointer transition-colors p-1 rounded-sm ${
-              isBookmarked ? 'text-[#0056b3] font-bold' : 'text-[#777] hover:text-[#0056b3]'
+              isBookmarked ? 'text-[#e02419] font-bold' : 'text-[#777] hover:text-[#e02419]'
             }`}
             title={isBookmarked ? 'Remover dos favoritos' : 'Guardar artigo'}
           >
-            <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current text-[#0056b3]' : ''}`} />
+            <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current text-[#e02419]' : ''}`} />
           </button>
         </div>
       </div>

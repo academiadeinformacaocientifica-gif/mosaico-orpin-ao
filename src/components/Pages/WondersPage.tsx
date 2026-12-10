@@ -26,6 +26,7 @@ import {
 import { angolaNaturalWonders, NaturalWonder } from '../../data/wondersData';
 import { Article, NavPage } from '../../types';
 import { ArticleCard } from '../ArticleCard';
+import { PageHero, PageContainer, cardClass, heroPrimaryButton, heroSecondaryButton } from '../ui/PageLayout';
 
 interface WondersPageProps {
   onNavigate: (page: NavPage) => void;
@@ -95,93 +96,54 @@ export const WondersPage: React.FC<WondersPageProps> = ({
   };
 
   return (
-    <div className="space-y-10 pb-16">
-      {/* BREADCRUMB & TOP NAV BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200/80 pb-4">
-        <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
-          <button 
-            onClick={() => onNavigate('home')}
-            className="hover:text-[#d9251d] transition-colors cursor-pointer"
-          >
-            Início
-          </button>
-          <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
-          <span className="text-stone-900 font-bold">As 7 Maravilhas de Angola</span>
-        </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHero
+        title="As 7 Maravilhas Naturais de Angola"
+        subtitle="Eleitas oficialmente através de votação popular em âmbito nacional para consagrar os maiores tesouros geográficos, hidrográficos e ecológicos do território angolano. Conheça cada uma das sete maravilhas com fotografias, enquadramento geográfico, história e dicas práticas de visitação."
+        eyebrow="Turismo & Natureza"
+        icon={Layers}
+        image={activeWonders[0]?.image}
+        imageAlt={activeWonders[0]?.name}
+      >
+        <button type="button" onClick={handleShare} className={heroSecondaryButton}>
+          <Share2 className="w-3.5 h-3.5 text-[#e02419]" />
+          <span>Partilhar</span>
+        </button>
+        <button type="button" onClick={() => onNavigate('home')} className={heroSecondaryButton}>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Voltar</span>
+        </button>
+      </PageHero>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleShare}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>Partilhar</span>
-          </button>
-
-          <button
-            onClick={() => onNavigate('home')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Voltar</span>
-          </button>
-        </div>
-      </div>
-
-      {/* HERO BANNER DE APRESENTAÇÃO */}
-      <section className="relative rounded-3xl overflow-hidden shadow-xl border border-stone-800 bg-[#0f1115] text-white p-6 sm:p-12">
-        <div className="absolute inset-0 z-0 opacity-25">
-          <img 
-            src={activeWonders[0]?.image || "https://zrukdgvgnopkakwqyveu.supabase.co/storage/v1/object/public/article-images/1789124161188-a0cnpq.jpg"} 
-            alt="Natureza de Angola" 
-            className="w-full h-full object-cover"
-            referrerPolicy="no-referrer"
-          />
-        </div>
-        <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#0f1115] via-[#0f1115]/90 to-transparent" />
-
-        <div className="relative z-20 max-w-3xl space-y-4">
-          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-            As 7 Maravilhas Naturais de Angola
-          </h1>
-
-          <p className="text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl font-normal">
-            Eleitas oficialmente através de votação popular em âmbito nacional para consagrar os maiores tesouros geográficos, hidrográficos e ecológicos do território angolano. Conheça cada uma das sete maravilhas com fotografias, enquadramento geográfico, história e dicas práticas de visitação.
-          </p>
-
-          {/* ISENÇÃO DE VISTOS INFO BOX */}
-          <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-6">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>Isenção de Vistos para Turismo em Angola</span>
-                  <span className="text-[10px] bg-emerald-500 text-white font-bold px-2 py-0.5 rounded">Em vigor</span>
-                </h4>
-                <p className="text-xs text-stone-300 mt-0.5">
-                  Cidadãos de Espanha, Portugal e de toda a União Europeia beneficiam de isenção de vistos de turismo para estadas de até 30 dias por entrada (máx. 90 dias por ano).
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onNavigate('panorama-consular')}
-              className="shrink-0 bg-white hover:bg-stone-100 text-stone-950 text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shadow-md"
-            >
-              <span>Ver Requisitos</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+      <PageContainer className="pb-16">
+      {/* ISENÇÃO DE VISTOS INFO BOX */}
+      <div className={`${cardClass} p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4`}>
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5 text-emerald-600" />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-[#0f172a] flex items-center gap-2 flex-wrap">
+              <span>Isenção de Vistos para Turismo em Angola</span>
+              <span className="text-[10px] bg-emerald-500 text-white font-bold px-2 py-0.5 rounded-full">Em vigor</span>
+            </h4>
+            <p className="text-xs text-[#64748b] mt-0.5">
+              Cidadãos de Espanha, Portugal e de toda a União Europeia beneficiam de isenção de vistos de turismo para estadas de até 30 dias por entrada (máx. 90 dias por ano).
+            </p>
           </div>
         </div>
-      </section>
+
+        <button type="button" onClick={() => onNavigate('panorama-consular')} className={`${heroPrimaryButton} shrink-0`}>
+          <span>Ver Requisitos</span>
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* QUICK JUMP NAVIGATION BAR (AS 7 MARAVILHAS) */}
       {activeWonders.length > 0 && (
         <section className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs">
           <div className="flex items-center gap-2 mb-3 px-1">
-            <Layers className="w-4 h-4 text-[#d9251d]" />
+            <Layers className="w-4 h-4 text-[#e02419]" />
             <span className="text-xs font-bold uppercase tracking-wider text-stone-800">
               Navegar pelas Maravilhas:
             </span>
@@ -196,13 +158,13 @@ export const WondersPage: React.FC<WondersPageProps> = ({
                   onClick={() => scrollToWonder(wonder.id)}
                   className={`flex flex-col items-start p-2.5 rounded-xl text-left border transition-all cursor-pointer min-w-[140px] flex-1 max-w-[240px] ${
                     isCurrent
-                      ? 'bg-[#d9251d] text-white border-[#d9251d] shadow-sm'
+                      ? 'bg-[#e02419] text-white border-[#e02419] shadow-sm'
                       : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-200/80'
                   }`}
                 >
                   <div className="flex items-center justify-between w-full mb-1">
                     <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
-                      isCurrent ? 'bg-white text-[#d9251d]' : 'bg-[#d9251d] text-white'
+                      isCurrent ? 'bg-white text-[#e02419]' : 'bg-[#e02419] text-white'
                     }`}>
                       {wonder.number}
                     </span>
@@ -241,12 +203,12 @@ export const WondersPage: React.FC<WondersPageProps> = ({
               {/* HEADER DO CARD DA MARAVILHA */}
               <div className="p-6 sm:p-8 border-b border-gray-100 bg-gradient-to-r from-stone-50 to-white flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#d9251d] text-white flex items-center justify-center text-xl font-black shadow-md shadow-red-950/20 shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-[#e02419] text-white flex items-center justify-center text-xl font-black shadow-md shadow-red-950/20 shrink-0">
                     #{wonder.number}
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <span className="bg-[#d9251d]/10 text-[#d9251d] text-xs font-bold px-2.5 py-0.5 rounded-md border border-[#d9251d]/20 uppercase">
+                      <span className="bg-[#e02419]/10 text-[#e02419] text-xs font-bold px-2.5 py-0.5 rounded-md border border-[#e02419]/20 uppercase">
                         Província de {wonder.province}
                       </span>
                       <span className="text-xs text-stone-500 flex items-center gap-1">
@@ -309,7 +271,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
                           <button
                             key={imgIdx}
                             onClick={() => setSelectedImage({ src: imgUrl, title: `${wonder.name} (Ângulo ${imgIdx + 1})` })}
-                            className="w-24 h-16 rounded-xl overflow-hidden border-2 border-transparent hover:border-[#d9251d] shrink-0 transition-all cursor-pointer relative group"
+                            className="w-24 h-16 rounded-xl overflow-hidden border-2 border-transparent hover:border-[#e02419] shrink-0 transition-all cursor-pointer relative group"
                           >
                             <img
                               src={imgUrl}
@@ -328,7 +290,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
                     {/* CARTÃO DE FATOS */}
                     <div className="bg-stone-50 rounded-2xl p-5 border border-stone-200/80">
                       <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 mb-3 flex items-center gap-1.5">
-                        <Info className="w-4 h-4 text-[#d9251d]" />
+                        <Info className="w-4 h-4 text-[#e02419]" />
                         <span>Ficha Técnica & Fatos</span>
                       </h4>
                       <dl className="space-y-2.5 text-xs">
@@ -350,7 +312,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
                       <ul className="space-y-2">
                         {wonder.highlights.map((highlight, hIdx) => (
                           <li key={hIdx} className="text-xs text-stone-700 flex items-start gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#d9251d] mt-1.5 shrink-0" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#e02419] mt-1.5 shrink-0" />
                             <span>{highlight}</span>
                           </li>
                         ))}
@@ -420,7 +382,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
           <div className="bg-white/5 rounded-2xl p-5 border border-white/10">
-            <Plane className="w-6 h-6 text-[#d9251d] mb-3" />
+            <Plane className="w-6 h-6 text-[#e02419] mb-3" />
             <h4 className="text-sm font-bold text-white mb-1">Conexões Aéreas</h4>
             <p className="text-xs text-stone-300 leading-relaxed">
               Voos diretos e frequentes a partir de Madrid e Lisboa para o Aeroporto Internacional de Luanda e o novo Aeroporto Internacional Dr. António Agostinho Neto (AIAAN).
@@ -451,7 +413,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={() => onNavigate('panorama-consular')}
-              className="bg-[#d9251d] hover:bg-[#b01b14] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+              className="bg-[#e02419] hover:bg-[#b91c1c] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <span>Serviços Consulares</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -480,7 +442,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
             </div>
             <button
               onClick={() => onNavigate('todas')}
-              className="text-xs font-bold text-[#d9251d] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#e02419] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>Ver todas as notícias</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -502,6 +464,7 @@ export const WondersPage: React.FC<WondersPageProps> = ({
           </div>
         </section>
       )}
+      </PageContainer>
 
       {/* MODAL LIGHTBOX PARA ZOOM DE IMAGEM */}
       {selectedImage && (

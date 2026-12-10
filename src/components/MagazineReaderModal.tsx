@@ -44,7 +44,7 @@ export const MagazineReaderModal: React.FC<MagazineReaderModalProps> = ({
         {/* HEADER */}
         <div className="bg-[#151921] px-4 sm:px-6 py-3.5 border-b border-gray-700 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="bg-[#d9251d] text-white font-bold text-xs px-2.5 py-1 rounded-sm uppercase">
+            <span className="bg-[#e02419] text-white font-bold text-xs px-2.5 py-1 rounded-sm uppercase">
               REVISTA DIGITAL
             </span>
             <span className="text-sm font-bold text-gray-200 hidden sm:inline truncate max-w-md">
@@ -55,7 +55,7 @@ export const MagazineReaderModal: React.FC<MagazineReaderModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownload}
-              className="bg-[#d9251d] hover:bg-[#b01b14] text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              className="bg-[#e02419] hover:bg-[#b91c1c] text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Descarregar PDF</span>
@@ -81,7 +81,7 @@ export const MagazineReaderModal: React.FC<MagazineReaderModalProps> = ({
                 className="w-full h-96 object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-5 flex flex-col justify-end">
-                <span className="bg-[#d9251d] text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded-sm w-max mb-1">
+                <span className="bg-[#e02419] text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded-sm w-max mb-1">
                   Mosaico Angola
                 </span>
                 <h3 className="text-white text-base font-bold">{edition.title}</h3>
@@ -120,14 +120,14 @@ export const MagazineReaderModal: React.FC<MagazineReaderModalProps> = ({
                 Índice & Destaques Editoriais
               </span>
               <h2 className="text-xl font-bold text-white mt-1">{edition.theme}</h2>
-              <p className="text-xs text-gray-300 mt-2 leading-relaxed italic border-l-2 border-[#d9251d] pl-3 whitespace-pre-line max-h-48 overflow-y-auto">
+              <p className="text-xs text-gray-300 mt-2 leading-relaxed italic border-l-2 border-[#e02419] pl-3 whitespace-pre-line max-h-48 overflow-y-auto">
                 "{edition.editorialNote}"
               </p>
             </div>
 
             <div className="bg-gray-800/80 p-4 rounded-xl border border-gray-700">
               <h4 className="text-xs font-bold text-gray-200 uppercase mb-2 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-[#d9251d]" />
+                <BookOpen className="w-3.5 h-3.5 text-[#e02419]" />
                 <span>Nesta Edição:</span>
               </h4>
               <ul className="space-y-2 text-xs text-gray-300">
@@ -143,7 +143,7 @@ export const MagazineReaderModal: React.FC<MagazineReaderModalProps> = ({
             <div className="flex items-center gap-3 pt-2">
               <button
                 onClick={handleDownload}
-                className="bg-[#d9251d] hover:bg-[#b01b14] text-white text-xs font-bold py-2.5 px-4 rounded-lg flex items-center gap-2 cursor-pointer shadow-md transition-colors"
+                className="bg-[#e02419] hover:bg-[#b91c1c] text-white text-xs font-bold py-2.5 px-4 rounded-lg flex items-center gap-2 cursor-pointer shadow-md transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Descarregar Edição Completa (PDF)</span>

@@ -38,6 +38,7 @@ import { Footer } from './components/Footer';
 import { Toast } from './components/Toast';
 import { HomePage } from './components/Pages/HomePage';
 import { ArticleCard } from './components/ArticleCard';
+import { PageContainer, EmptyState } from './components/ui/PageLayout';
 
 // Carregamento diferido: o código destas páginas (e do painel /admin) só é
 // descarregado quando o visitante as abre, o que reduz o ficheiro inicial.
@@ -67,7 +68,7 @@ function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
       role="status"
       aria-live="polite"
     >
-      <div className="w-8 h-8 border-3 border-gray-200 border-t-[#d9251d] rounded-full animate-spin" />
+      <div className="w-8 h-8 border-3 border-gray-200 border-t-[#e02419] rounded-full animate-spin" />
       <span className="sr-only">A carregar…</span>
     </div>
   );
@@ -764,8 +765,6 @@ function SiteLayout({
   const isArticleRoute = location.pathname.toLowerCase().startsWith('/noticia/');
   const showSearchOverlay = !isArticleRoute && searchQuery.trim().length > 0;
 
-  const isHomeFullBleed = activePage === 'home' && !showSearchOverlay;
-
   const handleOpenLatestEdition = () => {
     const firstEdition = context.publicMagazineEditions[0];
     if (firstEdition) {
@@ -790,7 +789,8 @@ function SiteLayout({
         onOpenLatestEdition={handleOpenLatestEdition}
       />
 
-      <main className={isHomeFullBleed ? 'w-full flex-1' : 'max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 flex-1'}>
+      {/* Cada página controla a sua largura: a abertura ocupa o ecrã inteiro e o conteúdo usa um contentor de 1280 px. */}
+      <main className={showSearchOverlay ? 'max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 flex-1' : 'w-full flex-1'}>
         {showSearchOverlay ? (
           <SearchResultsBlock
             searchQuery={searchQuery}
@@ -844,10 +844,10 @@ function SearchResultsBlock({
 }) {
   return (
     <div className="py-6 sm:py-8 space-y-6">
-      <div className="bg-white p-6 rounded-2xl border-l-6 border-[#d9251d] shadow-xs flex items-center justify-between">
+      <div className="bg-white p-6 rounded-2xl border-l-6 border-[#e02419] shadow-xs flex items-center justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#111] flex items-center gap-2">
-            <Search className="w-5 h-5 text-[#d9251d]" />
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0f172a] flex items-center gap-2">
+            <Search className="w-5 h-5 text-[#e02419]" />
             <span>Resultados da Pesquisa: "{searchQuery}"</span>
           </h1>
           <p className="text-xs text-gray-500 mt-1">
@@ -879,7 +879,7 @@ function SearchResultsBlock({
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-xs">
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)]">
           <FolderSearch className="w-12 h-12 text-gray-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-gray-800 mb-1">
             Nenhum artigo encontrado
@@ -906,22 +906,20 @@ function ArticleRoute() {
 
   if (!article) {
     return (
-      <div className="text-center py-20 bg-white rounded-2xl border border-gray-200 shadow-xs my-8">
-        <h1 className="text-lg font-bold text-gray-800 mb-2">Artigo não encontrado</h1>
-        <p className="text-sm text-gray-500 mb-4">
-          Este artigo pode ter sido removido ou o link está incorrecto.
-        </p>
-        <button
-          onClick={() => navigate('/')}
-          className="text-xs font-semibold text-white bg-[#d9251d] hover:bg-[#b81e17] px-4 py-2 rounded-lg cursor-pointer transition-colors"
-        >
-          Voltar à página inicial
-        </button>
-      </div>
+      <PageContainer>
+        <EmptyState
+          icon={FolderSearch}
+          title="Artigo não encontrado"
+          message="Este artigo pode ter sido removido ou o link está incorrecto."
+          actionLabel="Voltar à página inicial"
+          onAction={() => navigate('/')}
+        />
+      </PageContainer>
     );
   }
 
   return (
+    <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8">
     <ArticlePage
       article={article}
       onBack={() => navigate(-1)}
@@ -936,6 +934,7 @@ function ArticleRoute() {
       onOpenArticle={context.handleOpenArticle}
       allArticles={context.articles}
     />
+    </div>
   );
 }
 

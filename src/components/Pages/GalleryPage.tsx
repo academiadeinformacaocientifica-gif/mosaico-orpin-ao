@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { GalleryItem } from '../../types';
 import { initialGalleryItems } from '../../data/galleryData';
+import { PageHero, PageContainer, EmptyState, HeroStat, cardClass, chipClass, searchInputClass } from '../ui/PageLayout';
 
 interface GalleryPageProps {
   items?: GalleryItem[];
@@ -77,29 +78,26 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
       : activeImage?.image || '';
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* HEADER */}
-      <div className="bg-white p-6 sm:p-9 rounded-2xl my-6 sm:my-8 border-l-6 border-[#d9251d] shadow-xs flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#111] mb-1.5 flex items-center gap-2.5">
-            <ImageIcon className="w-6 h-6 text-[#d9251d]" />
-            <span>Imagens</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-[#666]">
-            Registo visual oficial das cimeiras, visitas bilaterais, encontros diplomáticos e eventos culturais da Embaixada.
-          </p>
-        </div>
-        <div className="bg-red-50 border border-red-200 px-4 py-2 rounded-full font-semibold text-xs text-[#d9251d] flex items-center gap-2 shrink-0">
-          <Sparkles className="w-4 h-4" />
-          <span>{items.length} Registos Fotográficos</span>
-        </div>
-      </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHero
+        title="Imagens"
+        subtitle="Registo visual oficial das cimeiras, visitas bilaterais, encontros diplomáticos e eventos culturais da Embaixada."
+        eyebrow="Galeria Oficial"
+        icon={ImageIcon}
+        image={items[0]?.image}
+        imageAlt={items[0]?.title}
+      >
+        <HeroStat icon={Sparkles}>
+          {items.length} {items.length === 1 ? 'registo fotográfico' : 'registos fotográficos'}
+        </HeroStat>
+      </PageHero>
 
+      <PageContainer>
       {/* FILTER & SEARCH BAR */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className={`${cardClass} p-4 flex flex-col sm:flex-row items-center justify-between gap-4`}>
         <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
           <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5 shrink-0 mr-2">
-            <Filter className="w-3.5 h-3.5 text-[#d9251d]" />
+            <Filter className="w-3.5 h-3.5 text-[#e02419]" />
             <span>Filtrar:</span>
           </span>
 
@@ -107,11 +105,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all shrink-0 cursor-pointer capitalize ${
-                selectedCategory === cat
-                  ? 'bg-[#d9251d] text-white font-bold shadow-xs'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              className={`${chipClass(selectedCategory === cat)} shrink-0 capitalize`}
             >
               {cat === 'todos' ? 'Todas as Fotografias' : cat}
             </button>
@@ -125,25 +119,25 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar imagens ou colecções..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-gray-200 rounded-xl bg-gray-50 focus:bg-white outline-none focus:border-[#d9251d] transition-colors"
+            className={searchInputClass}
           />
         </div>
       </div>
 
       {/* GALLERY GRID */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 text-center border border-gray-200">
-          <ImageIcon className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-gray-800 mb-1">Nenhum resultado encontrado</h3>
-          <p className="text-xs text-gray-500">Tente pesquisar por outro termo ou categoria.</p>
-        </div>
+        <EmptyState
+          icon={ImageIcon}
+          title="Nenhum resultado encontrado"
+          message="Tente pesquisar por outro termo ou categoria."
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
           {filteredItems.map((item) => (
             <div
               key={item.id}
               onClick={() => handleOpenLightbox(item)}
-              className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+              className={`${cardClass} overflow-hidden hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between`}
             >
               <div className="h-56 overflow-hidden relative bg-gray-900">
                 <img
@@ -154,11 +148,11 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
                   <span className="bg-white/90 backdrop-blur-xs text-gray-900 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5 text-[#d9251d]" />
+                    <Eye className="w-3.5 h-3.5 text-[#e02419]" />
                     <span>Ver Fotografia Completa</span>
                   </span>
                 </div>
-                <span className="absolute top-3 left-3 bg-[#d9251d] text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded shadow-xs">
+                <span className="absolute top-3 left-3 bg-[#e02419] text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded shadow-xs">
                   {item.category}
                 </span>
                 <span className="absolute top-3 right-3 bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-1 rounded">
@@ -175,7 +169,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
 
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-gray-900 mb-1.5 group-hover:text-[#d9251d] transition-colors leading-snug">
+                  <h3 className="text-sm font-bold text-gray-900 mb-1.5 group-hover:text-[#e02419] transition-colors leading-snug">
                     {item.title}
                   </h3>
                   {item.collection && (
@@ -195,7 +189,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{item.date}</span>
                   </span>
-                  <span className="font-bold text-[#d9251d] group-hover:underline">
+                  <span className="font-bold text-[#e02419] group-hover:underline">
                     Ampliar →
                   </span>
                 </div>
@@ -204,6 +198,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
           ))}
         </div>
       )}
+      </PageContainer>
 
       {/* LIGHTBOX MODAL COM SUPORTE A ÁLBUM / COLECÇÃO */}
       {activeImage && (
@@ -218,12 +213,12 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
             {/* LIGHTBOX HEADER */}
             <div className="p-4 bg-gray-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="bg-[#d9251d] text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded">
+                <span className="bg-[#e02419] text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded">
                   {activeImage.category}
                 </span>
                 {activeImage.collection && (
                   <span className="bg-white/10 text-gray-200 text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1">
-                    <FolderArchive className="w-3 h-3 text-[#d9251d]" />
+                    <FolderArchive className="w-3 h-3 text-[#e02419]" />
                     <span>Colecção: {activeImage.collection}</span>
                   </span>
                 )}
@@ -291,7 +286,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
                     onClick={() => setActiveSubIndex(idx)}
                     className={`relative w-14 h-14 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
                       activeSubIndex === idx
-                        ? 'border-[#d9251d] scale-105 shadow-md'
+                        ? 'border-[#e02419] scale-105 shadow-md'
                         : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
@@ -323,7 +318,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ items = initialGallery
                   onClick={() => {
                     onShowToast(`A descarregar fotografia da colecção...`);
                   }}
-                  className="bg-[#d9251d] hover:bg-[#b01b14] text-white text-xs font-bold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                  className="bg-[#e02419] hover:bg-[#b91c1c] text-white text-xs font-bold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
                 >
                   <Download className="w-4 h-4" />
                   <span>Descarregar Fotografia</span>

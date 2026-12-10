@@ -17,6 +17,7 @@ import { EmbassyInfo } from '../../types';
 import { DEFAULT_EMBASSY_INFO } from '../../data/embassyData';
 import { sanitizeText, sanitizeEmail, isValidEmail } from '../../lib/sanitizer';
 import { consumeRateLimit, checkCooldown } from '../../lib/rateLimiter';
+import { PageHero, PageContainer, HeroStat } from '../ui/PageLayout';
 
 interface AboutPageProps {
   onShowToast: (msg: string) => void;
@@ -74,35 +75,29 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
 
   return (
     <div className="animate-in fade-in duration-300">
-      {/* CATEGORY HEADER */}
-      <div className="category-header bg-white p-6 sm:p-9 rounded-2xl my-6 sm:my-8 border-l-6 border-[#d9251d] shadow-xs flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#111] mb-1.5">
-            Sobre a Embaixada
-          </h1>
-          <p className="text-xs sm:text-sm text-[#666]">
-            Informações institucionais, história diplomática e dados de contacto da Chancelaria.
-          </p>
-        </div>
-        <div className="category-badge-count bg-[#f0f0f0] px-4 py-2 rounded-full font-semibold text-xs text-[#444] flex items-center gap-2 w-max shrink-0">
-          <Landmark className="w-4 h-4 text-[#d9251d]" />
-          <span>Missão Diplomática Oficial</span>
-        </div>
-      </div>
+      <PageHero
+        title="Sobre a Embaixada"
+        subtitle="Informações institucionais, história diplomática e dados de contacto da Chancelaria."
+        eyebrow="Missão Diplomática Oficial"
+        icon={Landmark}
+      >
+        <HeroStat icon={MapPin}>{info.jurisdiction}</HeroStat>
+      </PageHero>
 
+      <PageContainer>
       {/* ABOUT GRID (2 COLUMNS: MAIN + SIDEBAR) */}
-      <div className="about-grid grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+      <div className="about-grid grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* MAIN COLUMN (2 FR) */}
         <div className="lg:col-span-2 space-y-6">
           
           {/* HISTORY & BILATERAL RELATIONS CARD */}
-          <div className="about-card bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-gray-100">
-            <h2 className="text-lg sm:text-xl font-bold text-[#111] mb-4 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2.5">
-              <Landmark className="w-5 h-5 text-[#d9251d]" />
+          <div className="about-card bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] p-6 sm:p-8">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0f172a] mb-4 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2.5">
+              <Landmark className="w-5 h-5 text-[#e02419]" />
               <span>História e Relações Bilaterais</span>
             </h2>
-            <div className="space-y-3.5 text-xs sm:text-sm text-[#555] leading-relaxed">
+            <div className="space-y-3.5 text-xs sm:text-sm text-[#475569] leading-relaxed">
               <p>
                 As relações diplomáticas entre a <strong>República de Angola</strong> e o <strong>Reino de Espanha</strong> foram formalmente estabelecidas a <strong>19 de outubro de 1977</strong>, marcando o início de uma trajetória sólida de cooperação mútua, diálogo político e amizade fraterna entre os dois Estados soberanos.
               </p>
@@ -120,7 +115,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                 href="https://www.governo.gov.ao"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-gov-about inline-flex items-center gap-2 bg-[#d9251d] hover:bg-[#b01b14] text-white px-5 py-3 rounded-lg font-semibold text-xs transition-colors shadow-xs"
+                className="btn-gov-about inline-flex items-center gap-2 bg-[#e02419] hover:bg-[#b91c1c] text-white px-5 py-3 rounded-lg font-semibold text-xs transition-colors shadow-xs"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Portal Institucional</span>
@@ -129,15 +124,15 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
           </div>
 
           {/* DIPLOMATIC PILLARS & AREAS OF FOCUS */}
-          <div className="about-card bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-gray-100">
-            <h2 className="text-lg sm:text-xl font-bold text-[#111] mb-4 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2.5">
-              <Award className="w-5 h-5 text-[#d9251d]" />
+          <div className="about-card bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] p-6 sm:p-8">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0f172a] mb-4 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2.5">
+              <Award className="w-5 h-5 text-[#e02419]" />
               <span>Pilares de Atuação da Missão Diplomática</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#555]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#475569]">
               <div className="bg-[#f8f9fa] p-4 rounded-xl border border-gray-200/70">
                 <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#d9251d]" />
+                  <span className="w-2 h-2 rounded-full bg-[#e02419]" />
                   <span>Diplomacia Económica & Negócios</span>
                 </h3>
                 <p className="leading-relaxed">
@@ -147,7 +142,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
 
               <div className="bg-[#f8f9fa] p-4 rounded-xl border border-gray-200/70">
                 <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#d9251d]" />
+                  <span className="w-2 h-2 rounded-full bg-[#e02419]" />
                   <span>Apoio Consular & Diáspora</span>
                 </h3>
                 <p className="leading-relaxed">
@@ -157,7 +152,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
 
               <div className="bg-[#f8f9fa] p-4 rounded-xl border border-gray-200/70">
                 <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#d9251d]" />
+                  <span className="w-2 h-2 rounded-full bg-[#e02419]" />
                   <span>Intercâmbio Cultural & Académico</span>
                 </h3>
                 <p className="leading-relaxed">
@@ -167,7 +162,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
 
               <div className="bg-[#f8f9fa] p-4 rounded-xl border border-gray-200/70">
                 <h3 className="font-bold text-gray-900 text-sm mb-1.5 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#d9251d]" />
+                  <span className="w-2 h-2 rounded-full bg-[#e02419]" />
                   <span>Cooperação Multilateral</span>
                 </h3>
                 <p className="leading-relaxed">
@@ -178,9 +173,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
           </div>
 
           {/* INTERACTIVE MESSAGE FORM TO EMBASSY */}
-          <div className="about-card bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-gray-100">
-            <h2 className="text-lg sm:text-xl font-bold text-[#111] mb-2 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2.5">
-              <Mail className="w-5 h-5 text-[#d9251d]" />
+          <div className="about-card bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] p-6 sm:p-8">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0f172a] mb-2 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2.5">
+              <Mail className="w-5 h-5 text-[#e02419]" />
               <span>Contactar a Chancelaria Diplomática</span>
             </h2>
             <p className="text-xs text-gray-500 mb-4">
@@ -198,7 +193,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Ex: João Baptista Silva"
-                    className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#d9251d] focus:bg-white"
+                    className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#e02419] focus:bg-white"
                   />
                 </div>
                 <div>
@@ -210,7 +205,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="seu.email@exemplo.com"
-                    className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#d9251d] focus:bg-white"
+                    className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#e02419] focus:bg-white"
                   />
                 </div>
               </div>
@@ -220,7 +215,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                 <select
                   value={contactSubject}
                   onChange={(e) => setContactSubject(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#d9251d]"
+                  className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#e02419]"
                 >
                   <option value="Geral">Informações Gerais e Institucionais</option>
                   <option value="Consular">Assuntos Consulares e Vistos</option>
@@ -239,13 +234,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                   value={contactMessage}
                   onChange={(e) => setContactMessage(e.target.value)}
                   placeholder="Escreva a sua mensagem com clareza..."
-                  className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#d9251d] resize-none"
+                  className="w-full p-2.5 text-xs bg-[#f9f9f9] border border-gray-300 rounded-lg outline-none focus:border-[#e02419] resize-none"
                 />
               </div>
 
               <button
                 type="submit"
-                className="bg-[#d9251d] hover:bg-[#b01b14] text-white text-xs font-bold px-5 py-3 rounded-lg flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="bg-[#e02419] hover:bg-[#b91c1c] text-white text-xs font-bold px-5 py-3 rounded-lg flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Submeter Mensagem</span>
@@ -265,18 +260,18 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
         <div className="about-sidebar space-y-6">
           
           {/* LOCATION & CONTACT CARD */}
-          <div className="about-card bg-white p-6 rounded-2xl shadow-xs border border-gray-100">
-            <h2 className="text-base sm:text-lg font-bold text-[#111] mb-3 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#d9251d]" />
+          <div className="about-card bg-white rounded-2xl border border-gray-100 shadow-[0_14px_35px_-14px_rgba(15,23,42,0.12)] p-6">
+            <h2 className="text-base sm:text-lg font-bold text-[#0f172a] mb-3 pb-3 border-b-2 border-[#f0f0f0] flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-[#e02419]" />
               <span>Localização e Contactos</span>
             </h2>
-            <p className="text-xs text-[#555] leading-relaxed mb-4">
+            <p className="text-xs text-[#475569] leading-relaxed mb-4">
               A Chancelaria da {info.name} está estrategicamente situada no centro de {info.city}.
             </p>
             
             <ul className="contact-info-list space-y-4 text-xs text-[#444]">
               <li className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-[#d9251d] shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#e02419] shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-gray-900 mb-0.5 text-xs">Endereço Oficial</strong>
                   {info.addressStreet}
@@ -288,7 +283,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                         href={info.googleMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#d9251d] hover:underline font-semibold inline-flex items-center gap-1 text-[11px]"
+                        className="text-[#e02419] hover:underline font-semibold inline-flex items-center gap-1 text-[11px]"
                       >
                         <ExternalLink className="w-3 h-3" />
                         <span>Ver localização no mapa</span>
@@ -298,7 +293,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                 </div>
               </li>
               <li className="flex items-start gap-3">
-                <Phone className="w-4 h-4 text-[#d9251d] shrink-0 mt-0.5" />
+                <Phone className="w-4 h-4 text-[#e02419] shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-gray-900 mb-0.5 text-xs">Telefones Centrais</strong>
                   {info.phonePrimary}
@@ -307,7 +302,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                 </div>
               </li>
               <li className="flex items-start gap-3">
-                <Mail className="w-4 h-4 text-[#d9251d] shrink-0 mt-0.5" />
+                <Mail className="w-4 h-4 text-[#e02419] shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-gray-900 mb-0.5 text-xs">Correio Eletrónico</strong>
                   <span className="break-all">{info.emailGeneral}</span>
@@ -326,7 +321,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
                 </div>
               </li>
               <li className="flex items-start gap-3">
-                <Clock className="w-4 h-4 text-[#d9251d] shrink-0 mt-0.5" />
+                <Clock className="w-4 h-4 text-[#e02419] shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-gray-900 mb-0.5 text-xs">Horário de Funcionamento</strong>
                   {info.officeHours}
@@ -354,6 +349,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onShowToast, embassyInfo }
         </div>
 
       </div>
+      </PageContainer>
     </div>
   );
 };

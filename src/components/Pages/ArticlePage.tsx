@@ -241,7 +241,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
         <div className="flex items-center gap-2 text-xs text-gray-500 font-medium overflow-x-auto py-1">
           <button
             onClick={onBack}
-            className="text-gray-700 hover:text-[#d9251d] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+            className="text-gray-700 hover:text-[#e02419] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Voltar</span>
@@ -249,7 +249,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
           <span>/</span>
           <button
             onClick={() => onNavigate('home')}
-            className="hover:text-[#d9251d] transition-colors cursor-pointer"
+            className="hover:text-[#e02419] transition-colors cursor-pointer"
           >
             Início
           </button>
@@ -266,12 +266,12 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
             onClick={handleToggleSpeech}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               isPlayingAudio 
-                ? 'bg-[#d9251d] text-white shadow-xs' 
+                ? 'bg-[#e02419] text-white shadow-xs' 
                 : 'bg-white text-gray-700 hover:text-black hover:bg-gray-100 border border-gray-200 shadow-xs'
             }`}
             title={isPlayingAudio ? 'Parar leitura' : 'Ouvir artigo em áudio'}
           >
-            {isPlayingAudio ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-[#d9251d]" />}
+            {isPlayingAudio ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-[#e02419]" />}
             <span>{isPlayingAudio ? 'Parar Áudio' : 'Ouvir Artigo'}</span>
           </button>
 
@@ -280,7 +280,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
             <button
               onClick={() => setFontSize('normal')}
               className={`px-2 py-1 rounded-md font-bold transition-all cursor-pointer ${
-                fontSize === 'normal' ? 'bg-[#d9251d] text-white shadow-xs' : 'text-gray-600 hover:text-black'
+                fontSize === 'normal' ? 'bg-[#e02419] text-white shadow-xs' : 'text-gray-600 hover:text-black'
               }`}
               title="Tamanho normal"
             >
@@ -289,7 +289,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
             <button
               onClick={() => setFontSize('large')}
               className={`px-2 py-1 rounded-md font-bold transition-all cursor-pointer ${
-                fontSize === 'large' ? 'bg-[#d9251d] text-white shadow-xs' : 'text-gray-600 hover:text-black'
+                fontSize === 'large' ? 'bg-[#e02419] text-white shadow-xs' : 'text-gray-600 hover:text-black'
               }`}
               title="Tamanho maior"
             >
@@ -298,7 +298,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
             <button
               onClick={() => setFontSize('xlarge')}
               className={`px-2 py-1 rounded-md font-bold transition-all cursor-pointer ${
-                fontSize === 'xlarge' ? 'bg-[#d9251d] text-white shadow-xs' : 'text-gray-600 hover:text-black'
+                fontSize === 'xlarge' ? 'bg-[#e02419] text-white shadow-xs' : 'text-gray-600 hover:text-black'
               }`}
               title="Tamanho extra grande"
             >
@@ -309,7 +309,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
           {/* SHARE BUTTON */}
           <button
             onClick={handleShare}
-            className="p-1.5 sm:px-3 sm:py-1.5 bg-white border border-gray-200 text-gray-700 hover:text-[#d9251d] hover:bg-gray-50 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            className="p-1.5 sm:px-3 sm:py-1.5 bg-white border border-gray-200 text-gray-700 hover:text-[#e02419] hover:bg-gray-50 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             title="Copiar link do artigo"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
@@ -320,12 +320,12 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
 
       {/* ARTICLE HEADER & TITLE */}
       <div className="space-y-4">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#111] leading-tight sm:leading-tight">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0f172a] leading-tight sm:leading-tight">
           {article.title}
         </h1>
 
         {article.subtitle && (
-          <p className="text-base sm:text-lg text-gray-600 font-medium leading-relaxed border-l-4 border-[#d9251d] pl-4 italic">
+          <p className="text-base sm:text-lg text-gray-600 font-medium leading-relaxed border-l-4 border-[#e02419] pl-4 italic">
             {article.subtitle}
           </p>
         )}
@@ -340,7 +340,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
                 className="w-11 h-11 rounded-full object-cover border-2 border-white shadow-xs"
               />
             ) : (
-              <div className="w-11 h-11 rounded-full bg-red-50 text-[#d9251d] flex items-center justify-center font-bold text-sm border border-red-100">
+              <div className="w-11 h-11 rounded-full bg-red-50 text-[#e02419] flex items-center justify-center font-bold text-sm border border-red-100">
                 <User className="w-5 h-5" />
               </div>
             )}
@@ -352,7 +352,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-medium bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-200">
             <div className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-[#d9251d]" />
+              <Calendar className="w-4 h-4 text-[#e02419]" />
               <span>{article.date}</span>
             </div>
             <span>•</span>
@@ -408,13 +408,13 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
         {article.tags && article.tags.length > 0 && (
           <div className="pt-6 border-t border-gray-100 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-gray-500 flex items-center gap-1 mr-1">
-              <Tag className="w-3.5 h-3.5 text-[#d9251d]" />
+              <Tag className="w-3.5 h-3.5 text-[#e02419]" />
               <span>Palavras-chave:</span>
             </span>
             {article.tags.map((tag, idx) => (
               <span
                 key={idx}
-                className="bg-gray-100 hover:bg-[#d9251d] hover:text-white transition-colors text-gray-700 text-xs px-3 py-1 rounded-full font-medium cursor-default"
+                className="bg-gray-100 hover:bg-[#e02419] hover:text-white transition-colors text-gray-700 text-xs px-3 py-1 rounded-full font-medium cursor-default"
               >
                 #{tag}
               </span>
@@ -430,7 +430,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               onClick={() => onToggleLike(article.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer shadow-xs ${
                 isLiked
-                  ? 'bg-[#d9251d] text-white'
+                  ? 'bg-[#e02419] text-white'
                   : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
               }`}
             >
@@ -443,7 +443,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               onClick={() => onToggleBookmark(article.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer shadow-xs ${
                 isBookmarked
-                  ? 'bg-[#0056b3] text-white'
+                  ? 'bg-[#e02419] text-white'
                   : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
               }`}
             >
@@ -454,7 +454,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
 
           <button
             onClick={handleShare}
-            className="text-xs text-gray-600 hover:text-[#d9251d] font-semibold flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 transition-colors cursor-pointer shadow-xs"
+            className="text-xs text-gray-600 hover:text-[#e02419] font-semibold flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 transition-colors cursor-pointer shadow-xs"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
             <span>Partilhar Notícia</span>
@@ -464,7 +464,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
         {/* COMMENTS SECTION */}
         <div className="pt-8 border-t border-gray-200">
           <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-[#d9251d]" />
+            <MessageSquare className="w-5 h-5 text-[#e02419]" />
             <span>Espaço de Diálogo & Comentários ({displayedComments.length})</span>
           </h3>
 
@@ -477,7 +477,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
                 placeholder="O seu nome (ex: Maria Silva ou António Bento)"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
-                className="p-3 text-xs bg-white rounded-lg border border-gray-300 outline-none focus:border-[#d9251d] transition-colors"
+                className="p-3 text-xs bg-white rounded-lg border border-gray-300 outline-none focus:border-[#e02419] transition-colors"
               />
             </div>
             <textarea
@@ -487,7 +487,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
               required
-              className="p-3 text-xs bg-white rounded-lg border border-gray-300 outline-none focus:border-[#d9251d] resize-none transition-colors"
+              className="p-3 text-xs bg-white rounded-lg border border-gray-300 outline-none focus:border-[#e02419] resize-none transition-colors"
             />
             {commentNotice && (
               <p
@@ -512,7 +512,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               <button
                 type="submit"
                 disabled={submittingComment}
-                className="bg-[#d9251d] hover:bg-[#b01b14] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold px-5 py-2.5 rounded-lg flex items-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
+                className="bg-[#e02419] hover:bg-[#b91c1c] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold px-5 py-2.5 rounded-lg flex items-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>
@@ -537,7 +537,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
                 <div key={comm.id} className="p-4 bg-gray-50 rounded-xl border border-gray-200/80 shadow-xs flex flex-col gap-2">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-red-100 text-[#d9251d] font-bold flex items-center justify-center text-xs">
+                      <div className="w-8 h-8 rounded-full bg-red-100 text-[#e02419] font-bold flex items-center justify-center text-xs">
                         {comm.author.charAt(0)}
                       </div>
                       <div>
@@ -555,10 +555,10 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
                       onClick={() => handleLikeDisplayedComment(comm.id)}
                       aria-pressed={liked}
                       className={`flex items-center gap-1 cursor-pointer transition-colors ${
-                        liked ? 'text-[#d9251d] font-bold' : 'text-gray-500 hover:text-[#d9251d]'
+                        liked ? 'text-[#e02419] font-bold' : 'text-gray-500 hover:text-[#e02419]'
                       }`}
                     >
-                      <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current text-[#d9251d]' : ''}`} />
+                      <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current text-[#e02419]' : ''}`} />
                       {commentsAreShared ? (
                         <span>{liked ? 'Gostei' : 'Gosto'}</span>
                       ) : (
@@ -582,7 +582,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
       {relatedArticles.length > 0 && (
         <div className="pt-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg sm:text-xl font-bold text-[#111]">
+            <h3 className="text-lg sm:text-xl font-bold text-[#0f172a]">
               Artigos Relacionados
             </h3>
           </div>
@@ -592,7 +592,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
               <div
                 key={rel.id}
                 onClick={() => onOpenArticle(rel)}
-                className="bg-white p-4 rounded-xl border border-gray-200 hover:border-[#d9251d] cursor-pointer transition-all hover:shadow-md group flex flex-col justify-between"
+                className="bg-white p-4 rounded-xl border border-gray-200 hover:border-[#e02419] cursor-pointer transition-all hover:shadow-md group flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="h-32 w-full rounded-lg overflow-hidden bg-gray-100">
@@ -602,13 +602,13 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>
-                  <h4 className="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-[#d9251d] transition-colors line-clamp-2 pt-1">
+                  <h4 className="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-[#e02419] transition-colors line-clamp-2 pt-1">
                     {rel.title}
                   </h4>
                 </div>
                 <div className="text-[11px] text-gray-400 mt-3 pt-2 border-t border-gray-100 flex items-center justify-between">
                   <span>{rel.date}</span>
-                  <span className="font-semibold text-gray-600 group-hover:text-[#d9251d] flex items-center gap-0.5">
+                  <span className="font-semibold text-gray-600 group-hover:text-[#e02419] flex items-center gap-0.5">
                     Ler <ChevronRight className="w-3 h-3" />
                   </span>
                 </div>
@@ -624,7 +624,7 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
           onClick={onBack}
           className="bg-white hover:bg-gray-100 text-gray-800 text-xs font-bold px-4 py-2.5 rounded-xl border border-gray-200 flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 text-[#d9251d]" />
+          <ArrowLeft className="w-4 h-4 text-[#e02419]" />
           <span>Voltar à Página Anterior</span>
         </button>
 

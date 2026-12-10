@@ -1,30 +1,26 @@
 import React from 'react';
 import { Clock, Landmark, Calendar, Award, Globe, Flag, Sparkles } from 'lucide-react';
 import { diplomaticMilestones } from '../../data/history';
+import { PageHero, PageContainer, HeroStat, cardClass } from '../ui/PageLayout';
 
 export const HistoryPage: React.FC = () => {
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* HEADER */}
-      <div className="category-header bg-white p-6 sm:p-9 rounded-2xl my-6 sm:my-8 border-l-6 border-[#d9251d] shadow-xs flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#111] mb-1.5">
-            História das Relações Bilaterais
-          </h1>
-          <p className="text-xs sm:text-sm text-[#666]">
-            Cronologia diplomática e marcos históricos entre Angola, Espanha e o Principado de Andorra.
-          </p>
-        </div>
-        <div className="category-badge-count bg-[#f0f0f0] px-4 py-2 rounded-full font-semibold text-xs text-[#444] flex items-center gap-2 shrink-0">
-          <Clock className="w-4 h-4 text-[#d9251d]" />
-          <span>1977 — 2026</span>
-        </div>
-      </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHero
+        title="História das Relações Bilaterais"
+        subtitle="Cronologia diplomática e marcos históricos entre Angola, Espanha e o Principado de Andorra."
+        eyebrow="Cronologia Diplomática"
+        icon={Landmark}
+      >
+        <HeroStat icon={Clock}>1977 — 2026</HeroStat>
+        <HeroStat icon={Calendar}>{diplomaticMilestones.length} marcos históricos</HeroStat>
+      </PageHero>
 
+      <PageContainer>
       {/* TIMELINE INTRODUCTION */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-100 shadow-xs">
+      <div className={`${cardClass} p-6 sm:p-8`}>
         <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
-          <Flag className="w-5 h-5 text-[#d9251d]" />
+          <Flag className="w-5 h-5 text-[#e02419]" />
           <span>Uma Parceria Estratégica Forjada no Diálogo e Fraternidade</span>
         </h2>
         <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
@@ -33,17 +29,17 @@ export const HistoryPage: React.FC = () => {
       </div>
 
       {/* TIMELINE LIST */}
-      <div className="relative pl-6 sm:pl-10 border-l-2 border-[#d9251d]/30 space-y-8 my-6 ml-3 sm:ml-6">
+      <div className="relative pl-6 sm:pl-10 border-l-2 border-[#e02419]/30 space-y-8 my-6 ml-3 sm:ml-6">
         {diplomaticMilestones.map((milestone, idx) => (
           <div key={idx} className="relative group">
             {/* TIMELINE DOT */}
-            <div className="absolute -left-[31px] sm:-left-[47px] top-1.5 w-6 h-6 rounded-full bg-[#d9251d] border-4 border-white shadow-md flex items-center justify-center text-white text-[10px] font-bold">
+            <div className="absolute -left-[31px] sm:-left-[47px] top-1.5 w-6 h-6 rounded-full bg-[#e02419] border-4 border-white shadow-md flex items-center justify-center text-white text-[10px] font-bold">
               •
             </div>
 
-            <div className="bg-white p-5 sm:p-7 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md transition-shadow">
+            <div className={`${cardClass} p-5 sm:p-7 hover:-translate-y-0.5 transition-all`}>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="bg-[#d9251d] text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase">
+                <span className="bg-gradient-to-r from-[#e02419] to-[#f95716] text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase">
                   {milestone.dateStr}
                 </span>
                 <span className="text-xs font-bold text-gray-400">
@@ -51,7 +47,7 @@ export const HistoryPage: React.FC = () => {
                 </span>
               </div>
 
-              <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-2 group-hover:text-[#d9251d] transition-colors">
+              <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-2 group-hover:text-[#e02419] transition-colors">
                 {milestone.title}
               </h3>
 
@@ -67,6 +63,7 @@ export const HistoryPage: React.FC = () => {
           </div>
         ))}
       </div>
+      </PageContainer>
     </div>
   );
 };
