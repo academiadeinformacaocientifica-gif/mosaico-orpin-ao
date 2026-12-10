@@ -6,6 +6,7 @@ import {
   TrendingUp,
   Sparkles,
   BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { NavPage } from '../types';
@@ -22,6 +23,95 @@ interface HeaderProps {
   onOpenLatestEdition?: () => void;
 }
 
+interface NavLink {
+  id: NavPage;
+  label: string;
+}
+
+interface NavGroup {
+  title?: string;
+  links: NavLink[];
+}
+
+type NavEntry =
+  | { kind: 'link'; id: NavPage; label: string; match?: NavPage[] }
+  | { kind: 'menu'; key: string; label: string; groups: NavGroup[]; wide?: boolean };
+
+/* ------------------------------------------------------------------ */
+/* ESTRUTURA DO MENU — cada item abre a página com o mesmo nome.        */
+/* ------------------------------------------------------------------ */
+
+const CULTURE_GROUP: NavGroup = {
+  links: [
+    { id: 'kultura-360', label: 'Kultura 360' },
+    { id: 'kamba-cultura', label: 'Kamba & Kultura' },
+    { id: 'agenda-cultural', label: 'Agenda Cultural' },
+    { id: 'turismo', label: 'Turismo' },
+    { id: 'maravilhas', label: '7 Maravilhas' },
+  ],
+};
+
+const MORE_GROUPS: NavGroup[] = [
+  {
+    title: 'Publicações',
+    links: [
+      { id: 'angolberica', label: 'Angolbérica' },
+      { id: 'blog', label: 'Opinião & Blog' },
+      { id: 'todas', label: 'Todas as Notícias' },
+    ],
+  },
+  {
+    title: 'Multimédia',
+    links: [
+      { id: 'edicoes', label: 'Revista (Edições)' },
+      { id: 'galeria', label: 'Imagens' },
+      { id: 'videos', label: 'Vídeos' },
+    ],
+  },
+  {
+    title: 'Embaixada',
+    links: [
+      { id: 'sobre', label: 'Sobre & Contactos' },
+      { id: 'agenda-diplomatica', label: 'Agenda Diplomática' },
+      { id: 'history', label: 'História' },
+    ],
+  },
+];
+
+const NAV_ENTRIES: NavEntry[] = [
+  { kind: 'link', id: 'home', label: 'Início' },
+  { kind: 'link', id: 'politica', label: 'Política', match: ['politica', 'analise-global'] },
+  { kind: 'link', id: 'economia', label: 'Economia' },
+  { kind: 'link', id: 'sociedade', label: 'Sociedade' },
+  { kind: 'menu', key: 'cultura', label: 'Cultura', groups: [CULTURE_GROUP] },
+  { kind: 'link', id: 'panorama-consular', label: 'Panorama Consular' },
+  { kind: 'menu', key: 'mais', label: 'Mais', groups: MORE_GROUPS, wide: true },
+];
+
+/** Grupos do menu no telemóvel: as mesmas secções, sem repetições. */
+const MOBILE_GROUPS: NavGroup[] = [
+  {
+    title: 'Notícias',
+    links: [
+      { id: 'home', label: 'Início' },
+      { id: 'politica', label: 'Política' },
+      { id: 'economia', label: 'Economia' },
+      { id: 'sociedade', label: 'Sociedade' },
+      { id: 'panorama-consular', label: 'Panorama Consular' },
+    ],
+  },
+  { title: 'Cultura', links: CULTURE_GROUP.links },
+  ...MORE_GROUPS,
+];
+
+/** Lista plana de secções (painel de pesquisa). */
+const ALL_SECTIONS: NavLink[] = MOBILE_GROUPS.flatMap((g) => g.links).filter((l) => l.id !== 'home');
+
+const isEntryActive = (entry: NavEntry, page: NavPage) =>
+  entry.kind === 'link'
+    ? (entry.match ?? [entry.id]).includes(page)
+    : entry.groups.some((g) => g.links.some((l) => l.id === page));
+
 export const Header: React.FC<HeaderProps> = ({
   currentPage,
   onNavigate,
@@ -31,8 +121,10 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchBarOpen, setSearchBarOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   const quickSearchTags = [
     'ONU Turismo',
@@ -43,38 +135,11 @@ export const Header: React.FC<HeaderProps> = ({
     'Economia',
   ];
 
-  // Primary single-row navigation matching exact pages
-  const primaryNavItems: { id: NavPage; label: string; matchPages?: NavPage[] }[] = [
-    { id: 'home', label: 'INÍCIO', matchPages: ['home'] },
-    { id: 'kultura-360', label: 'CULTURA', matchPages: ['kultura-360', 'kamba-cultura', 'agenda-cultural'] },
-    { id: 'panorama-consular', label: 'SOCIEDADE', matchPages: ['panorama-consular', 'politica', 'analise-global', 'economia', 'angolberica', 'agenda-diplomatica'] },
-    { id: 'turismo', label: 'ARTES & LAZER', matchPages: ['turismo', 'maravilhas', 'edicoes', 'galeria', 'videos'] },
-    { id: 'blog', label: 'OPINIÃO', matchPages: ['blog', 'history'] },
-    { id: 'sobre', label: 'CONTACTOS', matchPages: ['sobre'] },
-  ];
-
-  // Full section links accessible via Search Drawer & Mobile Menu
-  const portalSections: { id: NavPage; label: string }[] = [
-    { id: 'politica', label: 'Política' },
-    { id: 'angolberica', label: 'Angolbérica' },
-    { id: 'economia', label: 'Economia' },
-    { id: 'panorama-consular', label: 'Panorama Consular' },
-    { id: 'kultura-360', label: 'Kultura 360' },
-    { id: 'turismo', label: 'Turismo' },
-    { id: 'maravilhas', label: '7 Maravilhas' },
-    { id: 'agenda-cultural', label: 'Agenda Cultural' },
-    { id: 'agenda-diplomatica', label: 'Agenda Diplomática' },
-    { id: 'history', label: 'História' },
-    { id: 'blog', label: 'Opinião & Blog' },
-    { id: 'edicoes', label: 'Edições' },
-    { id: 'galeria', label: 'Imagens' },
-    { id: 'videos', label: 'Vídeos' },
-    { id: 'sobre', label: 'Sobre & Contactos' },
-  ];
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && searchBarOpen) {
+      if (e.key !== 'Escape') return;
+      setOpenMenu(null);
+      if (searchBarOpen) {
         setSearchBarOpen(false);
         searchInputRef.current?.blur();
         mobileSearchInputRef.current?.blur();
@@ -83,6 +148,16 @@ export const Header: React.FC<HeaderProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [searchBarOpen]);
+
+  // Fecha o submenu ao clicar fora do menu.
+  useEffect(() => {
+    if (!openMenu) return;
+    const handlePointer = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', handlePointer);
+    return () => document.removeEventListener('mousedown', handlePointer);
+  }, [openMenu]);
 
   useEffect(() => {
     if (searchBarOpen) {
@@ -95,6 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
     onNavigate(page);
     setMobileMenuOpen(false);
     setSearchBarOpen(false);
+    setOpenMenu(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -106,12 +182,25 @@ export const Header: React.FC<HeaderProps> = ({
   const handleOpenEditionAction = () => {
     setMobileMenuOpen(false);
     setSearchBarOpen(false);
+    setOpenMenu(null);
     if (onOpenLatestEdition) {
       onOpenLatestEdition();
     } else {
       handleNavClick('edicoes');
     }
   };
+
+  const topItemClass = (active: boolean) =>
+    `relative py-2 text-[13px] font-bold tracking-[0.04em] uppercase whitespace-nowrap shrink-0 cursor-pointer transition-colors flex items-center gap-1 ${
+      active ? 'text-[#e02419]' : 'text-[#1f2937] hover:text-[#e02419]'
+    }`;
+
+  const ActiveBar = () => (
+    <span
+      className="absolute left-0 right-0 -bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-[#e02419] to-[#f4511e]"
+      aria-hidden="true"
+    />
+  );
 
   return (
     <>
@@ -132,7 +221,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       <header className="bg-white border-b border-gray-200/80 sticky top-0 z-50 transition-colors duration-200">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-[76px] gap-4 lg:gap-8">
+          <div className="flex items-center justify-between h-[76px] gap-4 xl:gap-6">
             {/* ZONE 1: BRAND WORDMARK */}
             <button
               type="button"
@@ -144,32 +233,99 @@ export const Header: React.FC<HeaderProps> = ({
               <MosaicoLogo size="md" seamless />
             </button>
 
-            {/* ZONE 2: SINGLE-LINE EDITORIAL NAVIGATION */}
-            <nav className="hidden lg:flex items-center justify-center gap-6 xl:gap-8" aria-label="Navegação Principal">
-              {primaryNavItems.map((item) => {
-                const isActive = item.matchPages
-                  ? item.matchPages.includes(currentPage)
-                  : currentPage === item.id;
+            {/* ZONE 2: NAVEGAÇÃO PRINCIPAL COM SUBMENUS (ecrãs ≥ 1280 px) */}
+            <nav
+              ref={navRef}
+              className="hidden xl:flex items-center justify-center gap-5 2xl:gap-7"
+              aria-label="Navegação Principal"
+            >
+              {NAV_ENTRIES.map((entry) => {
+                const active = isEntryActive(entry, currentPage);
 
+                if (entry.kind === 'link') {
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => handleNavClick(entry.id)}
+                      className={topItemClass(active)}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      {entry.label}
+                      {active && <ActiveBar />}
+                    </button>
+                  );
+                }
+
+                const isOpen = openMenu === entry.key;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavClick(item.id)}
-                    className={`relative py-2 text-[13px] font-bold tracking-[0.04em] uppercase whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      isActive
-                        ? 'text-[#e02419]'
-                        : 'text-[#1f2937] hover:text-[#e02419]'
-                    }`}
+                  <div
+                    key={entry.key}
+                    className="relative"
+                    onMouseEnter={() => setOpenMenu(entry.key)}
+                    onMouseLeave={() => setOpenMenu((cur) => (cur === entry.key ? null : cur))}
                   >
-                    {item.label}
-                    {isActive && (
-                      <span
-                        className="absolute left-0 right-0 -bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-[#e02419] to-[#f4511e]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpenMenu(isOpen ? null : entry.key)}
+                      className={topItemClass(active || isOpen)}
+                      aria-haspopup="true"
+                      aria-expanded={isOpen}
+                    >
+                      {entry.label}
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                      {active && <ActiveBar />}
+                    </button>
+
+                    <AnimatePresence>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.15, ease: 'easeOut' }}
+                          className={`absolute top-full pt-3 z-50 ${entry.wide ? 'right-0' : 'left-1/2 -translate-x-1/2'}`}
+                        >
+                          <div
+                            className={`bg-white rounded-2xl border border-gray-100 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] p-3 ${
+                              entry.wide ? 'w-[600px] grid grid-cols-3 gap-2' : 'w-60'
+                            }`}
+                          >
+                            {entry.groups.map((group, gi) => (
+                              <div key={group.title ?? gi}>
+                                {group.title && (
+                                  <p className="px-3 pt-1 pb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[#94a3b8]">
+                                    {group.title}
+                                  </p>
+                                )}
+                                <ul className="space-y-0.5">
+                                  {group.links.map((link) => {
+                                    const linkActive = link.id === currentPage;
+                                    return (
+                                      <li key={link.id}>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleNavClick(link.id)}
+                                          className={`w-full text-left px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+                                            linkActive
+                                              ? 'bg-red-50 text-[#e02419]'
+                                              : 'text-[#1f2937] hover:bg-[#f8fafc] hover:text-[#e02419]'
+                                          }`}
+                                          aria-current={linkActive ? 'page' : undefined}
+                                        >
+                                          {link.label}
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 );
               })}
             </nav>
@@ -198,12 +354,13 @@ export const Header: React.FC<HeaderProps> = ({
                 <span>LER EDIÇÃO DIGITAL</span>
               </button>
 
-              {/* MOBILE HAMBURGER */}
+              {/* MOBILE / TABLET HAMBURGER */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 text-[#374151] hover:text-[#e02419] lg:hidden cursor-pointer"
-                aria-label="Abrir Menu"
+                className="p-2 text-[#374151] hover:text-[#e02419] xl:hidden cursor-pointer"
+                aria-label={mobileMenuOpen ? 'Fechar Menu' : 'Abrir Menu'}
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -276,12 +433,12 @@ export const Header: React.FC<HeaderProps> = ({
                     <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mr-1">
                       Secções:
                     </span>
-                    {portalSections.map((sec) => (
+                    {ALL_SECTIONS.map((sec) => (
                       <button
                         key={sec.id}
                         type="button"
                         onClick={() => handleNavClick(sec.id)}
-                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
                           currentPage === sec.id
                             ? 'bg-[#e02419] text-white'
                             : 'text-gray-600 hover:text-[#e02419] hover:bg-red-50'
@@ -296,10 +453,10 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </AnimatePresence>
 
-          {/* MOBILE DRAWER */}
+          {/* MENU DO TELEMÓVEL / TABLET — secções agrupadas, sem repetições */}
           {mobileMenuOpen && (
-            <div className="lg:hidden py-4 border-t border-gray-100 flex flex-col gap-3">
-              <div className="relative mb-1">
+            <div className="xl:hidden py-4 border-t border-gray-100 flex flex-col gap-4 max-h-[calc(100vh-76px)] overflow-y-auto">
+              <div className="relative">
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={mobileSearchInputRef}
@@ -315,49 +472,39 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={handleOpenEditionAction}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#e02419] to-[#f95716] text-white text-xs font-bold uppercase tracking-wider py-2.5 rounded-full shadow-sm cursor-pointer"
+                className="sm:hidden w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#e02419] to-[#f95716] text-white text-xs font-bold uppercase tracking-wider py-2.5 rounded-full shadow-sm cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>LER EDIÇÃO DIGITAL</span>
               </button>
 
-              <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mt-1">
-                Menu Principal
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {primaryNavItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavClick(item.id)}
-                    className={`text-left text-xs font-bold px-3 py-2 rounded-lg cursor-pointer ${
-                      currentPage === item.id
-                        ? 'bg-[#e02419] text-white'
-                        : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mt-2">
-                Todas as Secções
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {portalSections.map((sec) => (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => handleNavClick(sec.id)}
-                    className={`text-left text-xs font-medium px-3 py-2 rounded-lg cursor-pointer ${
-                      currentPage === sec.id
-                        ? 'bg-[#e02419] text-white'
-                        : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    {sec.label}
-                  </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                {MOBILE_GROUPS.map((group) => (
+                  <div key={group.title}>
+                    <p className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.08em] mb-1.5 px-1">
+                      {group.title}
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {group.links.map((link) => {
+                        const linkActive = link.id === currentPage;
+                        return (
+                          <button
+                            key={link.id}
+                            type="button"
+                            onClick={() => handleNavClick(link.id)}
+                            className={`text-left text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer transition-colors ${
+                              linkActive
+                                ? 'bg-gradient-to-r from-[#e02419] to-[#f95716] text-white'
+                                : 'bg-[#f8fafc] text-[#1f2937] hover:bg-red-50 hover:text-[#e02419]'
+                            }`}
+                            aria-current={linkActive ? 'page' : undefined}
+                          >
+                            {link.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>

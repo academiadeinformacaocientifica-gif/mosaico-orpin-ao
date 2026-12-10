@@ -21,6 +21,27 @@ import { MosaicoLogo } from './MosaicoLogo';
 import { sanitizeEmail, isValidEmail, isSafeUrl } from '../lib/sanitizer';
 import { consumeRateLimit, checkCooldown } from '../lib/rateLimiter';
 
+/** Ligações do rodapé, pela mesma ordem e com os mesmos nomes do menu principal. */
+const FOOTER_LINKS: { id: NavPage; label: string }[] = [
+  { id: 'politica', label: 'Política' },
+  { id: 'economia', label: 'Economia' },
+  { id: 'sociedade', label: 'Sociedade' },
+  { id: 'panorama-consular', label: 'Panorama Consular' },
+  { id: 'kultura-360', label: 'Kultura 360' },
+  { id: 'kamba-cultura', label: 'Kamba & Kultura' },
+  { id: 'agenda-cultural', label: 'Agenda Cultural' },
+  { id: 'turismo', label: 'Turismo' },
+  { id: 'maravilhas', label: '7 Maravilhas' },
+  { id: 'angolberica', label: 'Angolbérica' },
+  { id: 'blog', label: 'Opinião & Blog' },
+  { id: 'edicoes', label: 'Revista (Edições)' },
+  { id: 'galeria', label: 'Imagens' },
+  { id: 'videos', label: 'Vídeos' },
+  { id: 'sobre', label: 'Sobre & Contactos' },
+  { id: 'agenda-diplomatica', label: 'Agenda Diplomática' },
+  { id: 'history', label: 'História' },
+];
+
 interface FooterProps {
   onNavigate: (page: NavPage) => void;
   onShowToast: (msg: string) => void;
@@ -124,90 +145,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onShowToast, embassy
               <span>Secções & Navegação</span>
             </h4>
             <div className="grid grid-cols-2 gap-2 text-xs text-white/90">
-              <button 
-                onClick={() => onNavigate('politica')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Politica
-              </button>
-              <button 
-                onClick={() => onNavigate('angolberica')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Angolbérica
-              </button>
-              <button 
-                onClick={() => onNavigate('economia')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Economia
-              </button>
-              <button 
-                onClick={() => onNavigate('panorama-consular')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Panorama Consular
-              </button>
-              <button 
-                onClick={() => onNavigate('kultura-360')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Kultura 360
-              </button>
-              <button 
-                onClick={() => onNavigate('turismo')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Turismo
-              </button>
-              <button 
-                onClick={() => onNavigate('maravilhas')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium text-amber-200"
-              >
-                7 Maravilhas de Angola
-              </button>
-              <button 
-                onClick={() => onNavigate('sobre')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Sobre a Embaixada
-              </button>
-              <button 
-                onClick={() => onNavigate('agenda-cultural')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium text-amber-100"
-              >
-                Agenda Cultural
-              </button>
-              <button 
-                onClick={() => onNavigate('agenda-diplomatica')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium text-amber-100"
-              >
-                Agenda Diplomática
-              </button>
-              <button 
-                onClick={() => onNavigate('history')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                História Bilateral
-              </button>
-              <button 
-                onClick={() => onNavigate('edicoes')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Revista Impressa / PDF
-              </button>
-              <button 
-                onClick={() => onNavigate('galeria')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Imagens
-              </button>
-              <button 
-                onClick={() => onNavigate('videos')} 
-                className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
-              >
-                Vídeos
-              </button>
+              {FOOTER_LINKS.map((link) => (
+                <button
+                  key={link.id}
+                  onClick={() => onNavigate(link.id)}
+                  className="text-left hover:text-white transition-colors py-1 cursor-pointer font-medium"
+                >
+                  {link.label}
+                </button>
+              ))}
             </div>
           </div>
 

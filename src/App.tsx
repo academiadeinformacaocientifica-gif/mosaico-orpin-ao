@@ -509,12 +509,12 @@ export default function App() {
     Record<CategoryId, { title: string; subtitle: string }>
   > = {
     'politica': {
-      title: 'Politica',
+      title: 'Política',
       subtitle:
         'Notícias diplomáticas, relações bilaterais, acordos internacionais e atualidade política entre Angola, Espanha e o mundo.',
     },
     'analise-global': {
-      title: 'Politica',
+      title: 'Política',
       subtitle:
         'Notícias diplomáticas, relações bilaterais, acordos internacionais e atualidade política entre Angola, Espanha e o mundo.',
     },
@@ -527,6 +527,11 @@ export default function App() {
       title: 'Economia',
       subtitle:
         'Oportunidades de investimento, comércio bilateral, infraestruturas, Corredor do Lobito e perspetivas económicas globais.',
+    },
+    'sociedade': {
+      title: 'Sociedade',
+      subtitle:
+        'Comunidade angolana em Espanha e Andorra, educação, saúde, juventude, desporto, solidariedade e vida quotidiana da diáspora.',
     },
     'panorama-consular': {
       title: 'Panorama Consular',

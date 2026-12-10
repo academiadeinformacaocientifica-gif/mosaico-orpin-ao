@@ -14,6 +14,7 @@ const CATEGORY_OPTIONS: { id: CategoryId; label: string }[] = [
   { id: 'analise-global', label: 'Análise Global' },
   { id: 'angolberica', label: 'Angolbérica' },
   { id: 'economia', label: 'Economia' },
+  { id: 'sociedade', label: 'Sociedade' },
   { id: 'panorama-consular', label: 'Panorama Consular' },
   { id: 'kamba-cultura', label: 'Kamba & e Kultura' },
   { id: 'kultura-360', label: 'Kultura 360' },

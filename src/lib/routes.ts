@@ -21,6 +21,7 @@ export const PAGE_TO_PATH: Record<NavPage, string> = {
   'analise-global': '/analise-global',
   angolberica: '/angolberica',
   economia: '/economia',
+  sociedade: '/sociedade',
   'panorama-consular': '/panorama-consular',
   'kamba-cultura': '/kamba-cultura',
   'kultura-360': '/kultura-360',
