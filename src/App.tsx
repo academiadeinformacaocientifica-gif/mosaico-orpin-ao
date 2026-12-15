@@ -73,7 +73,7 @@ function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
     </div>
   );
 }
-import { fetchArticles, addArticleComment, toggleArticleLike } from './lib/articleService';
+import { fetchArticles, addArticleComment, toggleArticleLike, sortArticlesByDateDesc } from './lib/articleService';
 import { fetchGalleryItems, getLocalGallery } from './lib/galleryService';
 import { fetchVideoItems, getLocalVideos } from './lib/videoService';
 import { fetchMagazineEditions, getLocalEditions } from './lib/editionService';
@@ -92,7 +92,7 @@ export default function App() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = resolvePageFromPath(location.pathname);
 
-  const [articles, setArticles] = useState<Article[]>(initialArticles);
+  const [articles, setArticles] = useState<Article[]>(() => sortArticlesByDateDesc(initialArticles));
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -182,7 +182,7 @@ export default function App() {
     try {
       const remote = await fetchArticles();
       if (remote && remote.length > 0) {
-        setArticles(remote);
+        setArticles(sortArticlesByDateDesc(remote));
         setArticlesError(null);
       }
     } catch (e: any) {
@@ -444,16 +444,12 @@ export default function App() {
   };
 
   const publicArticles = useMemo(() => {
-    return articles.filter((a) => a.isPublished !== false);
+    return sortArticlesByDateDesc(articles.filter((a) => a.isPublished !== false));
   }, [articles]);
 
   const carouselArticles = useMemo(() => {
     const featured = publicArticles.filter((a) => Boolean(a.isFeatured || a.isCarousel));
-    return [...featured].sort((a, b) => {
-      const dateA = a.isoDate ? new Date(a.isoDate).getTime() : 0;
-      const dateB = b.isoDate ? new Date(b.isoDate).getTime() : 0;
-      return dateB - dateA;
-    });
+    return sortArticlesByDateDesc(featured);
   }, [publicArticles]);
   
   const secondaryArticles = useMemo(() => {
@@ -466,11 +462,7 @@ export default function App() {
   }, [publicArticles, carouselArticles]);
 
   const latestArticles = useMemo(() => {
-    return [...publicArticles].sort((a, b) => {
-      const dateA = a.isoDate ? new Date(a.isoDate).getTime() : 0;
-      const dateB = b.isoDate ? new Date(b.isoDate).getTime() : 0;
-      return dateB - dateA;
-    });
+    return sortArticlesByDateDesc(publicArticles);
   }, [publicArticles]);
 
   const favoriteArticles = useMemo(

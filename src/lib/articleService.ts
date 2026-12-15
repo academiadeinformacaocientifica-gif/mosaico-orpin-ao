@@ -6,11 +6,60 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { Article, CategoryId, Comment } from '../types';
 import { initialArticles } from '../data/articles';
-import { optimizeImage, fileToDataUrl } from './imageOptimizer';
+import { optimizeImage, optimizeImageToBlob, fileToDataUrl } from './imageOptimizer';
 import { getStoredItem, setStoredItem } from './resilientStorage';
 import { toSaveError } from './saveError';
 
 const LOCAL_STORAGE_KEY = 'mosaico_articles_v5';
+
+const PT_MONTHS: Record<string, number> = {
+  janeiro: 0,
+  fevereiro: 1,
+  marco: 2,
+  abril: 3,
+  maio: 4,
+  junho: 5,
+  julho: 6,
+  agosto: 7,
+  setembro: 8,
+  outubro: 9,
+  novembro: 10,
+  dezembro: 11,
+};
+
+function parseArticleTimestamp(article: Article): number {
+  if (article.isoDate) {
+    const parsedIso = Date.parse(article.isoDate);
+    if (!Number.isNaN(parsedIso)) return parsedIso;
+  }
+
+  if (article.date) {
+    const normalized = article.date
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    const match = normalized.match(/(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})/);
+    if (match) {
+      const day = Number(match[1]);
+      const monthIdx = PT_MONTHS[match[2]];
+      const year = Number(match[3]);
+      if (monthIdx !== undefined && !Number.isNaN(day) && !Number.isNaN(year)) {
+        return Date.UTC(year, monthIdx, day);
+      }
+    }
+    const parsedLabel = Date.parse(article.date);
+    if (!Number.isNaN(parsedLabel)) return parsedLabel;
+  }
+
+  return 0;
+}
+
+/**
+ * Ordena artigos cronologicamente do mais recente para o mais antigo.
+ */
+export function sortArticlesByDateDesc(items: Article[]): Article[] {
+  return [...items].sort((a, b) => parseArticleTimestamp(b) - parseArticleTimestamp(a));
+}
 
 interface ArticleRow {
   id: string;
@@ -107,11 +156,12 @@ function articleToRow(article: ArticleInput): Omit<ArticleRow, 'created_at' | 'u
 
 function getLocalArticles(): Article[] {
   const items = getStoredItem<Article[]>(LOCAL_STORAGE_KEY, initialArticles);
-  return Array.isArray(items) && items.length > 0 ? items : initialArticles;
+  const resolved = Array.isArray(items) && items.length > 0 ? items : initialArticles;
+  return sortArticlesByDateDesc(resolved);
 }
 
 function saveLocalArticles(items: Article[]) {
-  setStoredItem(LOCAL_STORAGE_KEY, items);
+  setStoredItem(LOCAL_STORAGE_KEY, sortArticlesByDateDesc(items));
 }
 
 export function slugify(title: string): string {
@@ -135,14 +185,15 @@ export async function fetchArticles(): Promise<Article[]> {
       const { data, error } = await supabase
         .from('articles')
         .select('*')
-        .order('iso_date', { ascending: false });
+        .order('iso_date', { ascending: false })
+        .order('created_at', { ascending: false });
 
       if (error) {
         console.warn('[Mosaico Angola] Erro ao obter artigos do Supabase:', error.message || error);
         return getLocalArticles();
       }
       if (data && Array.isArray(data) && data.length > 0) {
-        const fromDb = (data as ArticleRow[]).map(rowToArticle);
+        const fromDb = sortArticlesByDateDesc((data as ArticleRow[]).map(rowToArticle));
         saveLocalArticles(fromDb);
         return fromDb;
       }
@@ -318,33 +369,23 @@ export async function deleteArticle(id: string): Promise<void> {
 }
 
 export async function uploadArticleImage(file: File): Promise<string> {
-  // 1. Otimiza previamente a fotografia no browser (reduz de 5-15MB para ~100-150KB)
-  let optimizedDataUrl: string;
-  try {
-    optimizedDataUrl = await optimizeImage(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.82 });
-  } catch {
-    optimizedDataUrl = await fileToDataUrl(file);
-  }
-
-  // 2. Se o Supabase estiver configurado, tenta enviar para o bucket oficial
+  // 1. Se o Supabase estiver configurado, otimiza diretamente para Blob em memória
+  //    (sem fetch(data:...), evitando bloqueios da Content-Security-Policy) e envia para o bucket oficial.
   if (isSupabaseConfigured) {
     try {
-      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const { blob, ext, mimeType } = await optimizeImageToBlob(file, {
+        maxWidth: 1600,
+        maxHeight: 1600,
+        quality: 0.82,
+      });
       const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-      // Converte o DataURL otimizado em Blob para envio eficiente
-      let uploadPayload: Blob | File = file;
-      if (optimizedDataUrl.startsWith('data:')) {
-        const fetchRes = await fetch(optimizedDataUrl);
-        uploadPayload = await fetchRes.blob();
-      }
 
       const { error } = await supabase.storage
         .from('article-images')
-        .upload(path, uploadPayload, {
+        .upload(path, blob, {
           cacheControl: '3600',
           upsert: false,
-          contentType: 'image/jpeg',
+          contentType: mimeType,
         });
 
       if (error) throw error;
@@ -358,8 +399,12 @@ export async function uploadArticleImage(file: File): Promise<string> {
     }
   }
 
-  // 3. Sem Supabase (modo local/desenvolvimento): versão otimizada embutida (< 150KB)
-  return optimizedDataUrl;
+  // 2. Sem Supabase (modo local/desenvolvimento): versão otimizada embutida (< 150KB)
+  try {
+    return await optimizeImage(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.82 });
+  } catch {
+    return fileToDataUrl(file);
+  }
 }
 
 export async function addArticleComment(articleId: string, comment: Comment): Promise<void> {

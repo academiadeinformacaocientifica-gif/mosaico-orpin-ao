@@ -9,6 +9,7 @@ import {
 import { Article, MagazineEdition, DiplomaticEvent, NavPage, GalleryItem, CulturalEvent } from '../../types';
 import { NaturalWonder } from '../../data/wondersData';
 import { getLocalCulturalEvents } from '../../lib/culturalAgendaService';
+import { sortArticlesByDateDesc } from '../../lib/articleService';
 import { ArticleCard } from '../ArticleCard';
 import { WondersBanner } from '../WondersBanner';
 import heroLuandaSkyline from '../../assets/images/hero_luanda_skyline_1795544899681.jpg';
@@ -59,12 +60,14 @@ export const HomePage: React.FC<HomePageProps> = ({
     .filter((e) => e.isPublished !== false)
     .slice(0, 4);
 
-  // Pick 2 real articles for the overlapping hero highlight cards
-  const highlightPool = [
-    ...carouselArticles,
-    ...secondaryArticles,
-    ...latestArticles,
-  ].filter((art, idx, self) => self.findIndex((x) => x.id === art.id) === idx);
+  // Pick 2 most recent highlight articles for the overlapping hero cards
+  const highlightPool = sortArticlesByDateDesc(
+    [
+      ...carouselArticles,
+      ...secondaryArticles,
+      ...latestArticles,
+    ].filter((art, idx, self) => self.findIndex((x) => x.id === art.id) === idx)
+  );
 
   const spotlightCards = highlightPool.slice(0, 2);
 
